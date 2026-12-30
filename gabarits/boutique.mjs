@@ -1,7 +1,7 @@
 // Les cartes et les fiches de la boutique.
 // Ce fichier sert deux fois : pour construire les pages, et dans le navigateur, quand les réglages ont changé
 // un article depuis la dernière mise en ligne. Les deux montrent donc exactement la même chose.
-import { adresse, e, image, prix } from './accueil.mjs?v=0e132616';
+import { adresse, e, image, prix } from './accueil.mjs?v=d56be0d3';
 
 export const PAR_PAGE = 16;
 export const ORDRE = ['Services', 'Compacts', 'Coupés', 'Gang', 'Off Road', 'Muscle', 'Sedans', 'Sports', 'Sports Classics', 'Super', 'SUVs', 'Vans', 'Véhicules limités', 'NEWS VÉHICULES', 'Remorques', 'Packs', 'Électriques', 'Véhicules Saisonniers', 'Drift'];

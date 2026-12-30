@@ -1,4 +1,4 @@
-import { adresse, e } from '../gabarits/accueil.mjs?v=0e132616';
+import { adresse, e } from '../gabarits/accueil.mjs?v=d56be0d3';
 
 const { base, service } = window.LUXURY;
 const zone = document.querySelector('#calendrier');

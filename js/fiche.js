@@ -1,5 +1,5 @@
-import { appliquer, carte, fiche, similaires, voisins } from '../gabarits/boutique.mjs?v=0e132616';
-import { elements, frais, pareils } from './frais.js?v=0e132616';
+import { appliquer, carte, fiche, similaires, voisins } from '../gabarits/boutique.mjs?v=d56be0d3';
+import { elements, frais, pareils } from './frais.js?v=d56be0d3';
 
 const { base } = window.LUXURY;
 const principal = document.querySelector('main');

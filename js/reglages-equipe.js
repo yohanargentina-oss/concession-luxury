@@ -1,11 +1,11 @@
-// L'onglet « Équipe » des réglages : créer des sous-admins et choisir ce qu'ils ont le droit de faire.
-import { dateLongue, e } from '../gabarits/accueil.mjs?v=0e132616';
+// La page « Équipe » des réglages : créer des sous-admins et choisir ce qu'ils ont le droit de faire.
+import { dateLongue, e } from '../gabarits/accueil.mjs?v=d56be0d3';
 
 const DROITS = {
-  accueil: ['Accueil', 'Changer la promo et les blocs de la page d’accueil.'],
-  menu: ['Menu', 'Choisir les pages qui s’affichent dans le menu du site.'],
+  accueil: ['Page d’accueil', 'Changer la promo et les blocs de la page d’accueil.'],
+  menu: ['Menus', 'Choisir les pages qui s’affichent dans le menu du site.'],
   destockage: ['Déstockage', 'Choisir les véhicules en déstockage et leurs prix.'],
-  boutique: ['Boutique', 'Ajouter, modifier et retirer les articles de la boutique.'],
+  boutique: ['Produits', 'Ajouter, modifier et retirer les produits de la boutique.'],
   calendrier: ['Calendrier', 'Gérer les clients, les cadeaux et les mots secrets du calendrier.'],
   bons: ['Bons du calendrier', 'Voir qui a gagné un cadeau et noter les cadeaux remis.'],
   locations: ['Locations', 'Changer les tarifs de location et lire les demandes des clients.'],
@@ -46,7 +46,7 @@ export async function ongletEquipe(panneau, o) {
 
   function dessiner() {
     panneau.innerHTML = `<div class="formulaire large">
-    <section><h2>Votre équipe</h2><p>Un sous-admin se connecte avec son nom et son mot de passe. Il voit seulement les onglets des droits que vous lui donnez.</p>
+    <section><h2>Votre équipe</h2><p>Un sous-admin se connecte avec son nom et son mot de passe. Il voit seulement les pages des droits que vous lui donnez.</p>
       ${provisoire ? `<div class="provisoire" role="status"><p>Voici le mot de passe provisoire de ${e(provisoire.nom)}. Copiez-le et envoyez-le en message privé, avec l’adresse de cette page, car il ne s’affichera plus ensuite. Il marche pendant 7 jours, et ${e(provisoire.nom)} choisira son propre mot de passe à la première connexion.</p>
         <code>${e(provisoire.motDePasse)}</code><div class="ordre"><button type="button" class="bouton" data-equipe="copier">Copier</button><button type="button" class="bouton calme" data-equipe="fermer">C’est envoyé</button></div><p class="message info" role="status"></p></div>` : ''}
       ${ouvert === 'nouveau' ? formulaire(null) : '<button type="button" class="bouton calme" data-equipe="nouveau">Créer un sous-admin</button>'}
