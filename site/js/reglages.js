@@ -3,20 +3,17 @@ import { adresse, blocs, e, promo } from '../gabarits/accueil.mjs';
 import { MENU, MENU2 } from '../gabarits/menu.mjs';
 import { appliquer, photo as photoDe } from '../gabarits/boutique.mjs';
 import { frais } from './frais.js';
+import { creerCoquille } from '../admin/coquille.js';
+import { creerMedias } from '../admin/medias.js';
 import { ongletBoutique } from './reglages-boutique.js';
 import { ongletEquipe } from './reglages-equipe.js';
 
-const { base, service } = window.LUXURY;
+const { base, service, style } = window.LUXURY;
 const zone = document.querySelector('#reglages');
 let jeton = sessionStorage.getItem('luxury_jeton') || '';
 let catalogue = [];
 let compte = null; // qui est connecté, et ses droits
 const peut = (droit) => compte.droits.includes(droit);
-const apercus = new Map(); // image envoyée mais pas encore en ligne : on montre la copie de l'ordinateur
-const tailles = new Map(); // largeur et hauteur des images envoyées
-const quitter = (ev) => ev.preventDefault();
-const modifie = (oui) => { (oui ? addEventListener : removeEventListener)('beforeunload', quitter); };
-
 async function api(methode, chemin, corps) {
   let r;
   try {
@@ -32,14 +29,22 @@ async function api(methode, chemin, corps) {
   throw Object.assign(new Error(r.message || 'Le service n’a pas répondu. Réessayez dans un instant.'), { code: r.code });
 }
 function oublier() { jeton = ''; sessionStorage.removeItem('luxury_jeton'); }
+const coquille = creerCoquille({ zone, site: 'Luxury Auto', logo: `${base}/images/marque/logo-480.webp`, base, e, aller: (k) => ouvrir(k) });
+const { dire, sale, propre } = coquille;
+// Où une image sert, avant de l'effacer (propriétaire seulement). La question se pose rarement : on relit alors chaque page.
+const USAGES = [['la page d’accueil ou le déstockage', 'accueil'], ['les produits', 'boutique'], ['le calendrier', 'calendrier']];
+const medias = creerMedias({
+  base, api, e, adresse, peutEffacer: () => compte.proprietaire,
+  groupes: [['reglages', 'Envoyées depuis les réglages'], ['bibliotheque', 'Ancienne bibliothèque'], ['produits', 'Les produits'], ['pages', 'Les pages du site'], ['calendrier', 'Le calendrier'], ['marque', 'Le logo']],
+  usages: async (c) => (await Promise.all(USAGES.map(async ([nom, route]) => (JSON.stringify(await api('GET', route)).includes(c) ? nom : '')))).filter(Boolean),
+});
+const { apercus, photo } = medias;
 const retenir = (r) => { jeton = r.jeton; compte = r.compte; sessionStorage.setItem('luxury_jeton', jeton); };
 
 const champ = (libelle, cle, valeur, o = {}) => `<label class="champ ${o.classe || ''}"><span>${libelle}</span>${
   o.type === 'long' ? `<textarea data-cle="${cle}" rows="${o.lignes || 4}">${e(valeur)}</textarea>`
     : `<input data-cle="${cle}" type="${o.type || 'text'}" value="${e(valeur ?? '')}" ${o.plus || ''}>`}${o.aide ? `<small>${o.aide}</small>` : ''}</label>`;
 const coche = (libelle, cle, valeur) => `<label class="coche"><input type="checkbox" data-cle="${cle}" ${valeur ? 'checked' : ''}><span>${libelle}</span></label>`;
-const photo = (cle, src) => `<div class="photo">${src ? `<img src="${e(apercus.get(src) || adresse(src, base))}" alt="">` : '<p>Pas encore de photo</p>'}
-  <label class="bouton calme">${src ? 'Changer la photo' : 'Choisir une photo'}<input class="vh" type="file" accept="image/*" data-photo="${cle}"></label></div>`;
 const ordre = (liste, i, n) => `<div class="ordre"><button type="button" data-agir="monter" data-liste="${liste}" data-i="${i}" ${i ? '' : 'disabled'}>Monter</button><button type="button" data-agir="descendre" data-liste="${liste}" data-i="${i}" ${i < n - 1 ? '' : 'disabled'}>Descendre</button><button type="button" data-agir="retirer" data-liste="${liste}" data-i="${i}">Retirer</button></div>`;
 
 // « promo.vehicules.0.nom » mène à la bonne case de l'objet.
@@ -50,30 +55,12 @@ function poser(objet, cle, valeur) {
 }
 const lireChamp = (el) => (el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value);
 
-// La photo est réduite sur l'ordinateur avant l'envoi : une capture 4K devient une image légère.
-async function envoyerPhoto(fichier, nom = fichier.name) {
-  const im = await createImageBitmap(fichier).catch(() => { throw new Error('Cette photo ne s’ouvre pas. Choisissez une image PNG, JPEG ou WebP.'); });
-  const k = Math.min(1, 1280 / im.width);
-  const toile = Object.assign(document.createElement('canvas'), { width: Math.round(im.width * k), height: Math.round(im.height * k) });
-  toile.getContext('2d').drawImage(im, 0, 0, toile.width, toile.height);
-  let blob = await new Promise((r) => { toile.toBlob(r, 'image/webp', 0.84); });
-  if (blob.type !== 'image/webp') blob = await new Promise((r) => { toile.toBlob(r, 'image/jpeg', 0.86); });
-  const donnees = await new Promise((r) => { const l = new FileReader(); l.onload = () => r(l.result.split(',')[1]); l.readAsDataURL(blob); });
-  const { chemin } = await api('POST', 'image', { nom, type: blob.type, donnees });
-  apercus.set(chemin, URL.createObjectURL(blob));
-  tailles.set(chemin, { l: toile.width, h: toile.height });
-  return chemin;
-}
-
 function connexion(texte = '') {
   compte = null;
-  delete zone.dataset.sale;
-  modifie(false);
-  zone.innerHTML = `<form class="connexion"><h1>Réglages du site</h1>
+  const form = coquille.entree(`<form class="connexion"><h1>Connexion aux réglages</h1>
     <label class="champ"><span>Votre nom</span><input name="nom" autocomplete="username" maxlength="40"><small>Si vous êtes le propriétaire du site, laissez cette case vide pour ouvrir vos réglages.</small></label>
     <label class="champ"><span>Mot de passe</span><input type="password" name="mdp" autocomplete="current-password" required></label>
-    <button class="bouton" type="submit">Entrer</button><p class="message" role="alert">${e(texte)}</p></form>`;
-  const form = zone.querySelector('form');
+    <button class="bouton" type="submit">Se connecter</button><p class="message" role="alert">${e(texte)}</p></form>`);
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const bouton = form.querySelector('button');
@@ -86,24 +73,21 @@ function connexion(texte = '') {
   });
 }
 
-const entrer = (provisoire) => (compte.aChanger ? motDePasse(provisoire) : ouvrir());
+const entrer = (provisoire) => (compte.aChanger ? motDePasse(provisoire) : monter());
 
 // À la première connexion d'un sous-admin, cet écran passe avant tout le reste.
 function motDePasse(provisoire = '') {
   const premier = compte.aChanger;
-  delete zone.dataset.sale;
-  modifie(false);
   const saisie = (libelle, nom, auto, valeur = '', aide = '') => `<label class="champ"><span>${libelle}</span><input type="password" name="${nom}" autocomplete="${auto}" value="${e(valeur)}" required>${aide ? `<small>${aide}</small>` : ''}</label>`;
-  zone.innerHTML = `<form class="connexion"><h1>${premier ? 'Choisissez votre mot de passe' : 'Changer mon mot de passe'}</h1>
+  const form = coquille.entree(`<form class="connexion"><h1>${premier ? 'Choisissez votre mot de passe' : 'Changer mon mot de passe'}</h1>
     ${premier ? '<p>Le mot de passe que vous avez reçu ne sert qu’une fois. Choisissez-en un à vous, puis les réglages s’ouvriront.</p>' : ''}
     ${saisie(premier ? 'Le mot de passe que vous avez reçu' : 'Votre mot de passe actuel', 'ancien', 'current-password', provisoire)}
     ${saisie('Votre nouveau mot de passe', 'nouveau', 'new-password', '', 'Écrivez au moins 12 caractères.')}
     ${saisie('Le même nouveau mot de passe, une deuxième fois', 'encore', 'new-password')}
     <button class="bouton" type="submit">Enregistrer mon mot de passe</button><p class="message" role="alert"></p>
-    <button class="bouton calme" type="button">${premier ? 'Se déconnecter' : 'Revenir aux réglages'}</button></form>`;
-  const form = zone.querySelector('form');
+    <button class="bouton calme" type="button">${premier ? 'Se déconnecter' : 'Revenir aux réglages'}</button></form>`);
   const dit = form.querySelector('.message');
-  form.querySelector('.calme').onclick = () => { if (premier) { oublier(); connexion('Vous êtes déconnecté.'); } else ouvrir(); };
+  form.querySelector('.calme').onclick = () => { if (premier) { oublier(); connexion('Vous êtes déconnecté.'); } else monter(); };
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
     const { ancien, nouveau, encore } = form.elements;
@@ -111,55 +95,57 @@ function motDePasse(provisoire = '') {
     if (nouveau.value !== encore.value) { dit.textContent = 'Les deux nouveaux mots de passe sont différents. Retapez-les tous les deux.'; return; }
     try {
       retenir(await api('POST', 'compte/mot-de-passe', { ancien: ancien.value, nouveau: nouveau.value }));
-      ouvrir();
+      monter();
     } catch (err) { if (jeton) dit.textContent = err.message; else connexion(err.message); }
   });
 }
 
+// clé : [nom dans le menu, page, droits qui l'ouvrent, ce qu'on y voit sur le site]. Les noms sont ceux de l'ancien admin WordPress.
+const PHOTOS = ['accueil', 'destockage', 'boutique', 'calendrier'];
 const ONGLETS = {
-  accueil: ['Accueil', ongletAccueil, ['accueil']], menu: ['Menu', ongletMenu, ['menu']], destockage: ['Déstockage', ongletDestockage, ['destockage']],
-  boutique: ['Boutique', (panneau) => ongletBoutique(panneau, outils), ['boutique']],
-  calendrier: ['Calendrier', ongletCalendrier, ['calendrier', 'bons']], locations: ['Locations', ongletLocations, ['locations']],
-  precommande: ['Précommande VIP', ongletPrecommande, ['precommande']], equipe: ['Équipe', (panneau) => ongletEquipe(panneau, outils), ['equipe']],
+  tableau: ['Tableau de bord', ongletTableau, null, { barre: false }],
+  accueil: ['Page d’accueil', ongletAccueil, ['accueil'], { voir: '/' }], boutique: ['Produits', (panneau) => ongletBoutique(panneau, outils), ['boutique'], { voir: 'boutique/', barre: false, icone: 'produits' }],
+  destockage: ['Déstockage', ongletDestockage, ['destockage'], { voir: 'destockage/' }], medias: ['Médias', (panneau) => medias.galerie(panneau), PHOTOS, { barre: false }],
+  menu: ['Menus', ongletMenu, ['menu'], { voir: '/', icone: 'menus' }],
+  locations: ['Locations', ongletLocations, ['locations'], { voir: 'locations/' }], precommande: ['Précommande VIP', ongletPrecommande, ['precommande'], { voir: 'preorder-vip/' }],
+  calendrier: ['Calendrier de l’Avent', ongletCalendrier, ['calendrier', 'bons'], { voir: 'calendrier/' }],
+  equipe: ['Équipe', (panneau) => ongletEquipe(panneau, outils), ['equipe'], { barre: false }],
 };
-const SANS_BARRE = ['boutique', 'equipe']; // ces onglets ont leurs propres boutons, à côté de ce qu'ils enregistrent
-async function ouvrir(nom) {
-  modifie(false);
-  delete zone.dataset.sale;
-  const permis = Object.entries(ONGLETS).filter(([, [, , droits]]) => droits.some(peut));
-  const choisi = permis.some(([k]) => k === nom) ? nom : permis[0]?.[0];
-  zone.innerHTML = `<div class="qui-barre"><p>${compte.proprietaire ? 'Vous êtes connecté comme propriétaire du site.' : `Vous êtes connecté sous le nom <strong>${e(compte.nom)}</strong>.`}</p>
-    <div>${compte.proprietaire ? '' : '<button type="button" class="bouton calme" data-compte="mdp">Changer mon mot de passe</button>'}<button type="button" class="bouton calme" data-compte="sortir">Se déconnecter</button></div></div>
-    <nav class="onglets" aria-label="Réglages">${permis.map(([k, [t]]) => `<button type="button" data-onglet="${k}" ${k === choisi ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><div class="panneau"><p>Un instant…</p></div>
-    <div class="enregistrer" ${!choisi || SANS_BARRE.includes(choisi) ? 'hidden' : ''}><p class="message info" role="status"></p><button class="bouton" type="button">Enregistrer</button></div>`;
-  const quitte = () => !zone.dataset.sale || confirm('Vos changements ne sont pas enregistrés. Voulez-vous quand même changer de page ?');
-  zone.querySelector('.qui-barre').addEventListener('click', (ev) => {
-    const geste = ev.target.dataset.compte;
-    if (!geste || !quitte()) return;
-    if (geste === 'mdp') motDePasse();
-    else { oublier(); connexion('Vous êtes déconnecté.'); }
+const GROUPES = [['', ['tableau']], ['Le site', ['accueil', 'boutique', 'destockage', 'medias', 'menu']], ['Les clients', ['locations', 'precommande', 'calendrier']], ['Les comptes', ['equipe']]];
+const permis = (k) => !ONGLETS[k][2] || ONGLETS[k][2].some(peut);
+
+function monter() {
+  coquille.monter({
+    groupes: GROUPES.map(([titre, cles]) => [titre, cles.filter(permis).map((k) => [k, ONGLETS[k][0], ONGLETS[k][3].icone])]).filter(([, liste]) => liste.length),
+    qui: compte.proprietaire ? 'Vous êtes le propriétaire du site' : `Vous êtes ${e(compte.nom)}`,
+    gestes: [...(compte.proprietaire ? [] : [['Changer mon mot de passe', () => motDePasse(), 'mdp']]), ['Se déconnecter', () => { oublier(); connexion('Vous êtes déconnecté.'); }, 'sortir']],
   });
-  zone.querySelector('.onglets').addEventListener('click', (ev) => {
-    const k = ev.target.dataset.onglet;
-    if (k && quitte()) ouvrir(k);
-  });
-  const panneau = zone.querySelector('.panneau');
-  if (!choisi) { panneau.innerHTML = '<p>Votre compte n’ouvre encore aucun onglet. Demandez à la personne qui l’a créé de vous donner un droit, puis rechargez cette page.</p>'; return; }
-  try { await ONGLETS[choisi][1](panneau); } catch (err) { if (jeton) panneau.innerHTML = `<p class="message">${e(err.message)}</p>`; else connexion(err.message); }
+  ouvrir(location.hash.slice(1), true);
 }
-const dire = (t, erreur) => { const m = zone.querySelector('.enregistrer .message'); if (m) { m.textContent = t; m.classList.toggle('info', !erreur); } };
-const sale = () => { zone.dataset.sale = '1'; modifie(true); dire('Vos changements ne sont pas encore enregistrés.'); };
-const propre = () => { delete zone.dataset.sale; modifie(false); };
+async function ouvrir(demande, sansTrace) {
+  const nom = Object.hasOwn(ONGLETS, demande) && permis(demande) ? demande : 'tableau';
+  if (location.hash.slice(1) !== nom) history[sansTrace ? 'replaceState' : 'pushState'](null, '', `#${nom}`);
+  const [titre, dessiner, , { voir, barre }] = ONGLETS[nom];
+  const panneau = coquille.page(nom, { titre, voir, barre });
+  try { await dessiner(panneau); } catch (err) { if (!jeton) connexion(err.message); else if (panneau.isConnected) panneau.innerHTML = `<p class="message">${e(err.message)}</p>`; }
+}
+// Le bouton « page précédente » du navigateur revient à la page de réglages d'avant.
+addEventListener('popstate', () => {
+  if (!jeton || !zone.querySelector('.ad')) return;
+  if (coquille.peutQuitter()) ouvrir(location.hash.slice(1), true);
+  else history.pushState(null, '', `#${zone.querySelector('.panneau').dataset.page}`);
+});
 
 function brancher(panneau, etat, { dessiner, change = () => {}, enregistrer, agir = () => {} }) {
   panneau.oninput = (ev) => { const c = ev.target.dataset.cle; if (c) { poser(etat, c, lireChamp(ev.target)); sale(); change(c, ev.target); } };
-  panneau.onchange = async (ev) => {
-    const c = ev.target.dataset.photo;
-    if (!c || !ev.target.files[0]) return;
-    dire('Envoi de la photo…');
-    try { poser(etat, c, await envoyerPhoto(ev.target.files[0])); sale(); dessiner(); } catch (err) { dire(err.message, true); }
-  };
-  panneau.onclick = (ev) => {
+  panneau.onclick = async (ev) => {
+    const image = ev.target.closest('[data-choisir],[data-oter]');
+    if (image) {
+      const { choisir, oter } = image.dataset;
+      const [x] = choisir ? await medias.choisir() : [{ c: '' }];
+      if (x) { poser(etat, choisir || oter, x.c); sale(); dessiner(); }
+      return;
+    }
     const b = ev.target.closest('[data-agir]');
     if (!b) return;
     const { agir: geste, liste } = b.dataset;
@@ -174,9 +160,32 @@ function brancher(panneau, etat, { dessiner, change = () => {}, enregistrer, agi
   const bouton = zone.querySelector('.enregistrer button');
   bouton.onclick = async () => {
     bouton.disabled = true; dire('Enregistrement…');
-    try { const t = await enregistrer(); delete zone.dataset.sale; modifie(false); dire(t); } catch (err) { if (jeton) dire(err.message, true); else dire(`${err.message} Gardez cette page ouverte et connectez-vous dans un autre onglet.`, true); }
+    try { const t = await enregistrer(); propre(); dire(t); } catch (err) { if (jeton) dire(err.message, true); else dire(`${err.message} Gardez cette page ouverte et connectez-vous dans un autre onglet.`, true); }
     bouton.disabled = false;
   };
+}
+
+/* ---------- Le tableau de bord ---------- */
+async function ongletTableau(panneau) {
+  if (!compte.proprietaire && !compte.droits.length) { panneau.innerHTML = '<p>Votre compte n’ouvre encore aucune page. Demandez à la personne qui l’a créé de vous donner un droit, puis rechargez cette page.</p>'; return; }
+  // Une partie qui ne répond pas ne doit pas empêcher de voir les autres.
+  const lue = (droit, chemin) => (peut(droit) ? api('GET', chemin).catch((err) => { if (!jeton) throw err; return null; }) : null);
+  const [bons, boutique] = await Promise.all([lue('bons', 'calendrier/gagnants'), lue('boutique', 'boutique')]);
+  const aRemettre = bons?.gagnants.filter((g) => !g.remisLe).length || 0;
+  const brouillons = boutique?.brouillons.length || 0;
+  const plusieurs = (n, un, des) => (n > 1 ? des : un);
+  coquille.tableau(panneau, {
+    aFaire: [
+      aRemettre && [`${aRemettre} ${plusieurs(aRemettre, 'cadeau', 'cadeaux')} du calendrier ${bons.annee} ${plusieurs(aRemettre, 'n’est pas encore marqué comme remis', 'ne sont pas encore marqués comme remis')}.`, 'calendrier', 'Voir les cadeaux'],
+      brouillons && [`${brouillons} ${plusieurs(brouillons, 'produit est en brouillon : les visiteurs ne le voient pas', 'produits sont en brouillon : les visiteurs ne les voient pas')}.`, 'boutique', 'Voir les produits'],
+    ].filter(Boolean),
+    raccourcis: [
+      ['accueil', 'Changer la promo', 'La promo de la semaine et les blocs de la page d’accueil'], ['boutique', 'Modifier un produit', 'Ajouter un véhicule, changer un prix ou une photo', 'produits'],
+      ['destockage', 'Changer le déstockage', 'Les véhicules vendus moins cher en ce moment'], ['medias', 'Voir les images', 'Toute la bibliothèque, et l’envoi de nouvelles images'],
+      ['locations', 'Régler les locations', 'Les tarifs et les demandes des clients'], ['precommande', 'Voir les précommandes', 'Les demandes VIP reçues, les codes et les choix proposés'],
+      ['calendrier', 'Régler le calendrier', 'Les clients, les cadeaux et les bons à remettre'], ['equipe', 'Gérer l’équipe', 'Donner un accès à une personne, avec les droits que vous choisissez'],
+    ].filter(([k]) => permis(k)),
+  });
 }
 
 /* ---------- L'accueil ---------- */
@@ -193,7 +202,7 @@ async function ongletAccueil(panneau) {
     <aside class="apercu"><div class="tailles" role="group" aria-label="Taille de l’aperçu"><button type="button" data-large="390" aria-pressed="true">Téléphone</button><button type="button" data-large="1280" aria-pressed="false">Ordinateur</button></div><div class="ecran"><iframe title="Aperçu de l’accueil"></iframe></div></aside></div>`;
   const form = panneau.querySelector('.formulaire');
   const cadre = panneau.querySelector('iframe');
-  cadre.srcdoc = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="${e(document.querySelector('link[rel=stylesheet]').href)}"><body></body></html>`;
+  cadre.srcdoc = `<!doctype html><html lang="fr"><meta charset="utf-8"><meta name="viewport" content="width=device-width"><link rel="stylesheet" href="${e(style)}"><body></body></html>`;
   const montrer = () => {
     const corps = cadre.contentDocument?.body;
     if (!corps) return;
@@ -420,7 +429,7 @@ async function ongletCalendrier(panneau) {
   function dessiner() {
     panneau.innerHTML = `<div class="formulaire large">
     ${reglable ? `<section><h2>Les clients</h2>${champ('Un nom par ligne', 'clients', etat.clients, { type: 'long', lignes: 10, aide: 'Seules ces personnes peuvent ouvrir leur calendrier.' })}
-      <details class="question"><summary>Un client a oublié son mot secret (${motsChoisis.length} mots choisis)</summary><ul class="mots">${motsChoisis.map((n) => `<li>${e(n)}<button type="button" data-agir="effacer" data-nom="${e(n)}">Effacer son mot secret</button></li>`).join('') || '<li>Personne n’a encore choisi de mot secret.</li>'}</ul></details></section>
+      <details class="question"><summary>Un client a oublié son mot secret (${motsChoisis.length} ${motsChoisis.length > 1 ? 'mots choisis' : 'mot choisi'})</summary><ul class="mots">${motsChoisis.map((n) => `<li>${e(n)}<button type="button" data-agir="effacer" data-nom="${e(n)}">Effacer son mot secret</button></li>`).join('') || '<li>Personne n’a encore choisi de mot secret.</li>'}</ul></details></section>
     <section><h2>Les cadeaux</h2><p>Chaque jour a 4 cadeaux possibles, avec leurs chances en %.</p>${etat.jours.map((j, d) => `<details class="question"><summary>${d ? d + 1 : '1er'} décembre : ${e(j.map((c) => c.prix).filter(Boolean).join(', ') || 'aucun cadeau')}</summary><div class="lots">${j.map((c, s) => `<div class="lot">${champ(`Cadeau ${s + 1}`, `jours.${d}.${s}.prix`, c.prix)}${champ('Chances, en %', `jours.${d}.${s}.probabilite`, c.probabilite, { type: 'number', plus: 'min="0" max="100" step="any"' })}${photo(`jours.${d}.${s}.image`, c.image)}</div>`).join('')}</div></details>`).join('')}</section>` : ''}
     ${bilan ? `<section><h2>Les bons gagnés en ${bilan.annee}</h2><button class="bouton calme" type="button" data-agir="csv">Télécharger la liste</button><div class="tableau"><table><thead><tr><th>Jour</th><th>Client</th><th>Cadeau</th><th>Bon</th><th>Remis</th></tr></thead><tbody>${bilan.gagnants.map((g) => `<tr><td>${g.jour}</td><td>${e(g.client)}</td><td>${e(g.prix)}</td><td>${e(g.bon)}</td><td><button type="button" data-agir="remis" data-bon="${e(g.bon)}">${g.remisLe ? 'Remis, annuler' : 'Marquer comme remis'}</button></td></tr>`).join('') || '<tr><td colspan="5">Aucune case ouverte pour l’instant.</td></tr>'}</tbody></table></div></section>` : ''}
     ${reglable ? `<section><h2>Le message Discord</h2>${compte.proprietaire ? champ('Adresse du webhook', 'webhook', etat.webhook, { type: 'password', plus: 'autocomplete="off"' }) : ''}${champ('Message envoyé à chaque case ouverte', 'modeleDiscord', etat.modeleDiscord, { type: 'long', lignes: 6, aide: 'Les mots entre accolades sont remplacés : {client}, {day}, {prize}, {voucher}, {image}.' })}</section>
@@ -452,12 +461,8 @@ async function ongletCalendrier(panneau) {
   });
 }
 
-// Ce que les onglets Boutique et Équipe empruntent à cette page.
-const outils = {
-  api, envoyerPhoto, apercus, tailles, base, propre, modifie,
-  sale: () => { zone.dataset.sale = '1'; modifie(true); },
-  compte: () => compte,
-};
+// Ce que les pages Produits et Équipe empruntent à celle-ci.
+const outils = { api, base, propre, sale, apercus, medias, compte: () => compte };
 
 async function demarrer() {
   if (!service) { zone.innerHTML = '<h1>Réglages du site</h1><p>Le service des réglages n’est pas encore branché : cette page marchera dès qu’il sera en ligne.</p>'; return; }

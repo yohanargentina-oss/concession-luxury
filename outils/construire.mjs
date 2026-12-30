@@ -187,7 +187,24 @@ page('locations/', {
 </form></div>${donnees('gammes', gammes)}`,
 });
 page('preorder-vip/', { titre: 'Précommande VIP – Luxury Auto', description: 'Le portail des clients VIP : précommandez un véhicule de luxe et choisissez sa configuration.', script: 'js/precommande.js', styles: ['precommande.css'], corps: '<h1 class="vh">Précommande VIP</h1><div id="precommande"></div>' });
-page('reglages/', { titre: 'Réglages – Luxury Auto', description: '', script: 'js/reglages.js', styles: ['reglages.css'], classe: 'reglages', cache: true, corps: '<div id="reglages"></div>' });
+/* Les réglages : une page à part, sans l'en-tête ni le pied du site, rangée comme l'admin de WordPress. */
+mkdirSync(join(DIST, 'reglages'), { recursive: true });
+writeFileSync(join(DIST, 'reglages/index.html'), `<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Réglages – Luxury Auto</title>
+<link rel="icon" href="${u('images/marque/icone.png')}">
+<link rel="stylesheet" href="${actif('admin/admin.css')}">
+</head>
+<body>
+<main id="reglages"></main>
+<script>window.LUXURY=${JSON.stringify({ base: BASE, service: SERVICE, style: actif('style.css') }).replace(/</g, '\\u003c')}</script>
+<script type="module" src="${actif('js/reglages.js')}"></script>
+</body>
+</html>`);
 
 /* Les anciennes adresses mènent au bon endroit. */
 for (const [de, vers] of [['formulaireloc/', 'locations/'], ...Object.entries(slugs).map(([s, n]) => [`categorie-produit/${s}/`, `boutique/?rayon=${cle(n)}`])]) {
@@ -199,12 +216,42 @@ cpSync(join(DIST, 'perdu/index.html'), join(DIST, '404.html'));
 rmSync(join(DIST, 'perdu'), { recursive: true });
 
 cpSync(join(RACINE, 'images'), join(DIST, 'images'), { recursive: true });
-for (const d of ['js', 'polices', 'gabarits', 'style.css', 'reglages.css', 'precommande.css']) if (existsSync(join(RACINE, 'site', d))) cpSync(join(RACINE, 'site', d), join(DIST, d), { recursive: true });
+for (const d of ['js', 'admin', 'polices', 'gabarits', 'style.css', 'precommande.css']) if (existsSync(join(RACINE, 'site', d))) cpSync(join(RACINE, 'site', d), join(DIST, d), { recursive: true });
 // Les morceaux de code s'appellent entre eux avec la même empreinte : après une mise à jour, aucun navigateur ne mélange ancien et nouveau.
 const modules = ['js', 'gabarits'].flatMap((d) => readdirSync(join(DIST, d)).map((f) => join(DIST, d, f)));
 const version = createHash('sha1').update(modules.map((f) => readFileSync(f)).join('')).digest('hex').slice(0, 8);
 for (const f of modules) writeFileSync(f, readFileSync(f, 'utf8').replace(/(\bfrom '\.{1,2}\/[\w./-]+)'/g, `$1?v=${version}'`));
+// Le dossier d'une image => sa place dans la bibliothèque, quand le nom diffère.
+const DOSSIERS = { entete: 'marque' };
+/* La bibliothèque d'images des réglages : tout ce qui est dans images/, avec un nom et une date quand on les connaît. */
+const dimensions = (o) => {
+  const mot = o.toString('latin1', 12, 16);
+  if (mot === 'VP8X') return [o.readUIntLE(24, 3) + 1, o.readUIntLE(27, 3) + 1];
+  if (mot === 'VP8L') { const n = o.readUInt32LE(21); return [(n & 0x3fff) + 1, ((n >> 14) & 0x3fff) + 1]; }
+  if (mot === 'VP8 ') return [o.readUInt16LE(26) & 0x3fff, o.readUInt16LE(28) & 0x3fff];
+  if (o.toString('latin1', 1, 4) === 'PNG') return [o.readUInt32BE(16), o.readUInt32BE(20)];
+  return [];
+};
+const anciennes = new Map((existsSync(join(RACINE, 'contenu/bibliotheque.json')) ? lire('bibliotheque.json') : []).map((x) => [x.c, x]));
+const nomsProduits = new Map(produits.flatMap((p) => p.images.map((x, i) => [photo(p, i), p.images.length > 1 ? `${p.nom}, image ${i + 1}` : p.nom])));
+const fichiersImages = readdirSync(join(RACINE, 'images'), { recursive: true, withFileTypes: true }).filter((f) => f.isFile() && /\.(webp|png|jpe?g)$/i.test(f.name))
+  .map((f) => join(f.parentPath, f.name).slice(RACINE.length + 1).replaceAll('\\', '/').replace(/^\/+/, ''));
+const toutes = new Set(fichiersImages);
+const bibliotheque = fichiersImages.filter((c) => !/-480\.webp$/.test(c) || !toutes.has(c.replace(/-480\.webp$/, '-1280.webp'))).filter((c) => !/^$/.test(c)).map((c) => {
+  const o = readFileSync(join(RACINE, c));
+  const [l, h] = dimensions(o);
+  const p = c.replace(/-1280\.webp$/, '-480.webp');
+  const vieille = anciennes.get(c);
+  const dossier = c.split('/')[1];
+  const [, a, m, j, heure] = /\/(\d{4})(\d\d)(\d\d)-(\d{4})-[^/]+$/.exec(c) || [];
+  return {
+    c, ...(p !== c && toutes.has(p) ? { p } : {}), g: DOSSIERS[dossier] || dossier,
+    t: nomsProduits.get(c) || (/^[0-9a-f]{8}-[0-9a-f-]{20,}$/.test(vieille?.t) ? 'Image sans nom' : vieille?.t) || c.split('/').pop().replace(/(-1280)?\.\w+$/, '').replace(/-[0-9a-f]{10}$/, '').replace(/^\d{8}-\d{4}-/, '').replace(/[-_]+/g, ' '),
+    d: a ? `${a}-${m}-${j} ${heure}` : vieille?.d || '', l, h, o: o.length,
+  };
+});
 mkdirSync(join(DIST, 'contenu'), { recursive: true });
+writeFileSync(join(DIST, 'contenu/images.json'), JSON.stringify(bibliotheque));
 writeFileSync(join(DIST, 'contenu/produits.json'), JSON.stringify(produits.map((p) => ({ id: p.id, nom: p.nom, prix: p.prix, image: photo(p) }))));
 // La liste entière, pour l'onglet Boutique des réglages.
 writeFileSync(join(DIST, 'contenu/produits-complets.json'), JSON.stringify(produits));
