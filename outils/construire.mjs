@@ -1,5 +1,5 @@
 // Construit le site : contenu/*.json + images/ + site/ -> dist/ (mise en ligne : outils/mettre-en-ligne.mjs)
-// node outils/construire.mjs                      (adresse github.io, réglée dans contenu/site.json)
+// node outils/construire.mjs                      (adresse réglée dans contenu/site.json)
 // BASE= SITE=https://auto.exemple.fr node outils/construire.mjs   (adresse à la racine)
 import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
@@ -189,12 +189,6 @@ page('locations/', {
 page('preorder-vip/', { titre: 'Précommande VIP – Luxury Auto', description: 'Le portail des clients VIP : précommandez un véhicule de luxe et choisissez sa configuration.', script: 'js/precommande.js', styles: ['precommande.css'], corps: '<h1 class="vh">Précommande VIP</h1><div id="precommande"></div>' });
 page('reglages/', { titre: 'Réglages – Luxury Auto', description: '', script: 'js/reglages.js', styles: ['reglages.css'], classe: 'reglages', cache: true, corps: '<div id="reglages"></div>' });
 
-/* Le portail de concessionairediamond.fr : deux portes, Classic Motors et Luxury Auto. */
-const porte = (ton, lien, src, l, h, nom) => `<section class="logo-section ${ton}"><a class="logo-link" href="${e(lien)}"><span class="logo-container"><img class="logo-image" src="${u(`images/portail/${src}.webp`)}" width="${l}" height="${h}" alt=""><span class="logo-text"><span class="visit-text">VISIT</span><span class="brand-text">${nom}</span></span></span></a></section>`;
-mkdirSync(join(DIST, 'portail'), { recursive: true });
-writeFileSync(join(DIST, 'portail/index.html'), `<!doctype html><html lang="fr"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Concessionaire Diamond - Luxury Auto &amp; Classic Motors</title><meta name="description" content="Concessionaire Diamond : Classic Motors pour les motos, Luxury Auto pour les voitures."><meta name="theme-color" content="#000000"><link rel="icon" href="${u('images/marque/icone.png')}"><link rel="stylesheet" href="${actif('portail.css')}"></head>
-<body><main class="landing-container"><h1 class="vh">Concessionaire Diamond</h1>${porte('white', reglages.portail.moto, 'classic', 700, 606, 'CLASSIC MOTORS')}<div class="divider"></div>${porte('gold', reglages.portail.auto, 'luxury', 693, 700, 'LUXURY AUTO')}</main></body></html>`);
-
 /* Les anciennes adresses mènent au bon endroit. */
 for (const [de, vers] of [['formulaireloc/', 'locations/'], ...Object.entries(slugs).map(([s, n]) => [`categorie-produit/${s}/`, `boutique/?rayon=${cle(n)}`])]) {
   mkdirSync(join(DIST, de), { recursive: true });
@@ -205,7 +199,7 @@ cpSync(join(DIST, 'perdu/index.html'), join(DIST, '404.html'));
 rmSync(join(DIST, 'perdu'), { recursive: true });
 
 cpSync(join(RACINE, 'images'), join(DIST, 'images'), { recursive: true });
-for (const d of ['js', 'polices', 'gabarits', 'style.css', 'reglages.css', 'precommande.css', 'portail.css']) if (existsSync(join(RACINE, 'site', d))) cpSync(join(RACINE, 'site', d), join(DIST, d), { recursive: true });
+for (const d of ['js', 'polices', 'gabarits', 'style.css', 'reglages.css', 'precommande.css']) if (existsSync(join(RACINE, 'site', d))) cpSync(join(RACINE, 'site', d), join(DIST, d), { recursive: true });
 // Les morceaux de code s'appellent entre eux avec la même empreinte : après une mise à jour, aucun navigateur ne mélange ancien et nouveau.
 const modules = ['js', 'gabarits'].flatMap((d) => readdirSync(join(DIST, d)).map((f) => join(DIST, d, f)));
 const version = createHash('sha1').update(modules.map((f) => readFileSync(f)).join('')).digest('hex').slice(0, 8);

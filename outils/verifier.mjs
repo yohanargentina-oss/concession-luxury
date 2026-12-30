@@ -61,7 +61,7 @@ try {
 
   // 1. Chaque page, au téléphone et sur ordinateur : débordement, contraste des tailles, images, liens.
   const plan = [...readFileSync(join(TMP, 'dist/sitemap.xml'), 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1].replace(/^.*?\/concession-luxury\//, ''));
-  const pages = [...plan.filter((c) => !c.startsWith('produit/')), 'produit/coquette-d1-new/', 'reglages/', 'portail/', 'n-existe-pas/'];
+  const pages = [...plan.filter((c) => !c.startsWith('produit/')), 'produit/coquette-d1-new/', 'reglages/', 'n-existe-pas/'];
   const liens = new Set();
   for (const [l, h] of [[390, 844], [1366, 768]]) {
     await p.setViewportSize({ width: l, height: h });

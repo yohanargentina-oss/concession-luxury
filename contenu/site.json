@@ -1,10 +1,6 @@
 {
-  "adresse": "https://yohanargentina-oss.github.io/concession-luxury",
-  "base": "/concession-luxury",
-  "domaine": "",
-  "service": "https://luxury-service.bayside-motors.workers.dev",
-  "portail": {
-    "moto": "https://yohanargentina-oss.github.io/bayside-motors/",
-    "auto": "https://yohanargentina-oss.github.io/concession-luxury/"
-  }
+  "adresse": "https://auto.concessionairediamond.fr",
+  "base": "",
+  "domaine": "auto.concessionairediamond.fr",
+  "service": "https://luxury-service.bayside-motors.workers.dev"
 }
