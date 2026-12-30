@@ -1,4 +1,4 @@
-import { DEPOT } from '../gabarits/accueil.mjs?v=d56be0d3';
+import { DEPOT } from '../gabarits/accueil.mjs?v=d6a2e3d6';
 
 // La page est construite avec le contenu du jour de sa mise en ligne. On relit ici la dernière version enregistrée
 // dans les réglages (GitHub la garde en mémoire 5 minutes au plus). Sans réponse, la page reste telle quelle.

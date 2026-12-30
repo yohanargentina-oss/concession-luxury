@@ -1,5 +1,5 @@
 // La page « Équipe » des réglages : créer des sous-admins et choisir ce qu'ils ont le droit de faire.
-import { dateLongue, e } from '../gabarits/accueil.mjs?v=d56be0d3';
+import { dateLongue, e } from '../gabarits/accueil.mjs?v=d6a2e3d6';
 
 const DROITS = {
   accueil: ['Page d’accueil', 'Changer la promo et les blocs de la page d’accueil.'],

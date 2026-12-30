@@ -1,12 +1,12 @@
 // La page de réglages : elle remplace Elementor pour l’accueil, et l’admin WordPress pour le reste.
-import { adresse, blocs, e, promo } from '../gabarits/accueil.mjs?v=d56be0d3';
-import { MENU, MENU2 } from '../gabarits/menu.mjs?v=d56be0d3';
-import { appliquer, photo as photoDe } from '../gabarits/boutique.mjs?v=d56be0d3';
-import { frais } from './frais.js?v=d56be0d3';
-import { creerCoquille } from '../admin/coquille.js?v=d56be0d3';
-import { creerMedias } from '../admin/medias.js?v=d56be0d3';
-import { ongletBoutique } from './reglages-boutique.js?v=d56be0d3';
-import { ongletEquipe } from './reglages-equipe.js?v=d56be0d3';
+import { adresse, blocs, e, promo } from '../gabarits/accueil.mjs?v=d6a2e3d6';
+import { MENU, MENU2 } from '../gabarits/menu.mjs?v=d6a2e3d6';
+import { appliquer, photo as photoDe } from '../gabarits/boutique.mjs?v=d6a2e3d6';
+import { frais } from './frais.js?v=d6a2e3d6';
+import { creerCoquille } from '../admin/coquille.js?v=d6a2e3d6';
+import { creerMedias } from '../admin/medias.js?v=d6a2e3d6';
+import { ongletBoutique } from './reglages-boutique.js?v=d6a2e3d6';
+import { ongletEquipe } from './reglages-equipe.js?v=d6a2e3d6';
 
 const { base, service, style } = window.LUXURY;
 const zone = document.querySelector('#reglages');
@@ -131,7 +131,7 @@ async function ouvrir(demande, sansTrace) {
 }
 // Le bouton « page précédente » du navigateur revient à la page de réglages d'avant.
 addEventListener('popstate', () => {
-  if (!jeton || !zone.querySelector('.ad')) return;
+  if (!jeton || !zone.querySelector('.reg')) return;
   if (coquille.peutQuitter()) ouvrir(location.hash.slice(1), true);
   else history.pushState(null, '', `#${zone.querySelector('.panneau').dataset.page}`);
 });
