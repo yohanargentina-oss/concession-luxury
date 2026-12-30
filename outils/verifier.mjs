@@ -31,7 +31,7 @@ writeFileSync(join(donnees, 'precommande/reglages.json'), JSON.stringify({ codes
   { id: 'livraison', titre: 'Livraison', etape: 'livraison', options: [{ id: 'standard', nom: 'Livraison standard', description: 'prise en charge habituelle', badge: '', precision: false }] }] }));
 writeFileSync(join(donnees, 'calendrier/reglages.json'), JSON.stringify({ clients: 'Marc Dupuis\nHélène Morel', modeTest: true, jourTest: 12, jours: Array.from({ length: 25 }, (_, d) => [0, 1, 2, 3].map((s) => ({ prix: s ? '' : `Cadeau du jour ${d + 1}`, image: '', probabilite: 25 }))) }));
 
-const env = { ...process.env, BASE: '/concession-luxury', SERVICE, SORTIE: join(TMP, 'dist') };
+const env = { ...process.env, BASE: '/concession-luxury', SITE: URL_SITE, SERVICE, SORTIE: join(TMP, 'dist') };
 const construire = () => execSync('node outils/construire.mjs', { cwd: RACINE, env });
 construire();
 const srv = spawn(process.execPath, ['serveur-node.mjs'], { cwd: join(RACINE, 'service'), stdio: 'pipe', windowsHide: true, env: { ...process.env, PORT: PS, ORIGINES: `http://127.0.0.1:${PW}`, DOSSIER_DONNEES: donnees, DOSSIER_SITE: copie, MOT_DE_PASSE_HACHE: await hacher(MDP), CLE_JETON: randomBytes(32).toString('hex'), GITHUB_JETON: '' } });
