@@ -1,5 +1,5 @@
 // Le portail de précommande VIP, en quatre étapes. Les codes VIP restent dans le service : la page ne les connaît pas.
-import { e } from '../gabarits/accueil.mjs';
+import { e } from '../gabarits/accueil.mjs?v=95ff1b1f';
 
 const { service } = window.LUXURY;
 const zone = document.querySelector('#precommande');
