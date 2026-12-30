@@ -1,5 +1,5 @@
-import { blocs, promo } from '../gabarits/accueil.mjs?v=95ff1b1f';
-import { elements, frais, pareils } from './frais.js?v=95ff1b1f';
+import { blocs, promo } from '../gabarits/accueil.mjs?v=0e132616';
+import { elements, frais, pareils } from './frais.js?v=0e132616';
 
 // Une promo dont la date est passée disparaît d'elle-même, même si personne n'a touché au site.
 const aujourdhui = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());

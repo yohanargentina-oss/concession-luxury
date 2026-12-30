@@ -1,4 +1,4 @@
-import { frais } from './frais.js?v=95ff1b1f';
+import { frais } from './frais.js?v=0e132616';
 
 const { service } = window.LUXURY;
 let gammes = JSON.parse(document.querySelector('#gammes').textContent);

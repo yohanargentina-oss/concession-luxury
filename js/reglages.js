@@ -1,9 +1,10 @@
 // La page de réglages : elle remplace Elementor pour l’accueil, et l’admin WordPress pour le reste.
-import { adresse, blocs, e, promo } from '../gabarits/accueil.mjs?v=95ff1b1f';
-import { appliquer, photo as photoDe } from '../gabarits/boutique.mjs?v=95ff1b1f';
-import { frais } from './frais.js?v=95ff1b1f';
-import { ongletBoutique } from './reglages-boutique.js?v=95ff1b1f';
-import { ongletEquipe } from './reglages-equipe.js?v=95ff1b1f';
+import { adresse, blocs, e, promo } from '../gabarits/accueil.mjs?v=0e132616';
+import { MENU, MENU2 } from '../gabarits/menu.mjs?v=0e132616';
+import { appliquer, photo as photoDe } from '../gabarits/boutique.mjs?v=0e132616';
+import { frais } from './frais.js?v=0e132616';
+import { ongletBoutique } from './reglages-boutique.js?v=0e132616';
+import { ongletEquipe } from './reglages-equipe.js?v=0e132616';
 
 const { base, service } = window.LUXURY;
 const zone = document.querySelector('#reglages');
@@ -116,7 +117,7 @@ function motDePasse(provisoire = '') {
 }
 
 const ONGLETS = {
-  accueil: ['Accueil', ongletAccueil, ['accueil']], destockage: ['Déstockage', ongletDestockage, ['destockage']],
+  accueil: ['Accueil', ongletAccueil, ['accueil']], menu: ['Menu', ongletMenu, ['menu']], destockage: ['Déstockage', ongletDestockage, ['destockage']],
   boutique: ['Boutique', (panneau) => ongletBoutique(panneau, outils), ['boutique']],
   calendrier: ['Calendrier', ongletCalendrier, ['calendrier', 'bons']], locations: ['Locations', ongletLocations, ['locations']],
   precommande: ['Précommande VIP', ongletPrecommande, ['precommande']], equipe: ['Équipe', (panneau) => ongletEquipe(panneau, outils), ['equipe']],
@@ -261,6 +262,28 @@ async function ongletAccueil(panneau) {
       if (sansPrix) throw new Error(`Il manque le nom ou le prix ${sansPrix.nom ? `de « ${sansPrix.nom} »` : 'd’un véhicule en promo'}. Complétez-le ou retirez-le, puis enregistrez.`);
       await api('PUT', 'accueil', { promo: etat.promo, blocs: etat.blocs });
       return 'C’est enregistré. L’accueil change dans cinq minutes environ.';
+    },
+  });
+}
+
+/* ---------- Le menu ---------- */
+async function ongletMenu(panneau) {
+  const { menu } = await api('GET', 'menu');
+  const pages = [...MENU, ...MENU2];
+  const etat = { montre: pages.map(([c]) => !menu.caches.includes(c)) };
+  const cases = (liste, debut) => liste.map(([, t], i) => coche(e(t[0].toUpperCase() + (t === t.toUpperCase() && t.length > 3 ? t.slice(1).toLowerCase() : t.slice(1))), `montre.${debut + i}`, etat.montre[debut + i])).join('');
+  const dessiner = () => {
+    panneau.innerHTML = `<div class="formulaire large"><section><h2>Le menu du site</h2>
+      <p>Décochez une page pour l’enlever du menu, puis appuyez sur Enregistrer. La page reste ouverte : une personne qui a son adresse peut toujours y aller.</p>
+      <fieldset><legend>En haut du site</legend>${cases(MENU, 0)}</fieldset>
+      <fieldset><legend>En bas du site</legend>${cases(MENU2, MENU.length)}</fieldset></section></div>`;
+  };
+  dessiner();
+  brancher(panneau, etat, {
+    dessiner,
+    async enregistrer() {
+      await api('PUT', 'menu', { caches: pages.filter((_, i) => !etat.montre[i]).map(([c]) => c) });
+      return 'C’est enregistré. Le menu change sur le site dans cinq minutes environ.';
     },
   });
 }

@@ -1,5 +1,5 @@
-import { destockage } from '../gabarits/accueil.mjs?v=95ff1b1f';
-import { elements, frais, pareils } from './frais.js?v=95ff1b1f';
+import { destockage } from '../gabarits/accueil.mjs?v=0e132616';
+import { elements, frais, pareils } from './frais.js?v=0e132616';
 
 frais('accueil.json').then((c) => {
   if (!Array.isArray(c?.destockage)) return;

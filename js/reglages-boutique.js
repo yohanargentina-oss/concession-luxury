@@ -1,6 +1,6 @@
 // L'onglet « Boutique » des réglages : ajouter, modifier et retirer des articles.
-import { adresse, e, prix } from '../gabarits/accueil.mjs?v=95ff1b1f';
-import { ORDRE, appliquer, petite, rang } from '../gabarits/boutique.mjs?v=95ff1b1f';
+import { adresse, e, prix } from '../gabarits/accueil.mjs?v=0e132616';
+import { ORDRE, appliquer, petite, rang } from '../gabarits/boutique.mjs?v=0e132616';
 
 const LIMITE = 40;
 const PHOTOS_MAX = 6;

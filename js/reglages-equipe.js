@@ -1,8 +1,9 @@
 // L'onglet « Équipe » des réglages : créer des sous-admins et choisir ce qu'ils ont le droit de faire.
-import { dateLongue, e } from '../gabarits/accueil.mjs?v=95ff1b1f';
+import { dateLongue, e } from '../gabarits/accueil.mjs?v=0e132616';
 
 const DROITS = {
   accueil: ['Accueil', 'Changer la promo et les blocs de la page d’accueil.'],
+  menu: ['Menu', 'Choisir les pages qui s’affichent dans le menu du site.'],
   destockage: ['Déstockage', 'Choisir les véhicules en déstockage et leurs prix.'],
   boutique: ['Boutique', 'Ajouter, modifier et retirer les articles de la boutique.'],
   calendrier: ['Calendrier', 'Gérer les clients, les cadeaux et les mots secrets du calendrier.'],
