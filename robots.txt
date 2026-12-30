@@ -1,0 +1,3 @@
+User-agent: *
+Disallow: /concession-luxury/reglages/
+Sitemap: https://yohanargentina-oss.github.io/concession-luxury/sitemap.xml
