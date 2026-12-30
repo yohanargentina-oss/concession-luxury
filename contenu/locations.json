@@ -1,0 +1,124 @@
+{
+ "gammes": [
+  {
+   "nom": "Économique",
+   "vehicules": [
+    "Jackal",
+    "Exemplar",
+    "Felon",
+    "Oracle",
+    "Zion",
+    "Buffalo",
+    "Calico"
+   ],
+   "tarifs": {
+    "jours13": 4000,
+    "jours47": 3500,
+    "mois1": 18000,
+    "mois3": 13000
+   }
+  },
+  {
+   "nom": "Medium",
+   "vehicules": [
+    "8F Drafter",
+    "VSTR",
+    "Komoda",
+    "Kuruma",
+    "Schlagen GT",
+    "Seven-70",
+    "Growler",
+    "Cypher",
+    "Sugoi",
+    "Vectre",
+    "Comet S2",
+    "Astron",
+    "Vivanite",
+    "Jubilee",
+    "Dubsta Luxury",
+    "Baller LE",
+    "Tailgater S",
+    "Paragon R"
+   ],
+   "tarifs": {
+    "jours13": 75000,
+    "jours47": 55000,
+    "mois1": 100000,
+    "mois3": 90000
+   }
+  },
+  {
+   "nom": "Premium",
+   "vehicules": [
+    "Stretch",
+    "Patriot Stretch",
+    "Obey 10F",
+    "Itali GTO Stinger TT",
+    "Tempesta",
+    "Ignus",
+    "Entity XXR",
+    "Corista",
+    "Furia",
+    "Vagner",
+    "Torero XO",
+    "Toros",
+    "Baller ST-D"
+   ],
+   "tarifs": {
+    "jours13": 110000,
+    "jours47": 90000,
+    "mois1": 400000,
+    "mois3": 350000
+   }
+  },
+  {
+   "nom": "Premium +",
+   "vehicules": [
+    "Entity MT",
+    "Zorrusso",
+    "Krieger",
+    "Thrax",
+    "Ignus",
+    "Vacca",
+    "X80 Proto",
+    "Zentorno",
+    "Reaper",
+    "Nero",
+    "Tempesta",
+    "Zeno"
+   ],
+   "tarifs": {
+    "jours13": 130000,
+    "jours47": 110000,
+    "mois1": 550000,
+    "mois3": 400000
+   }
+  },
+  {
+   "nom": "Électrique",
+   "vehicules": [
+    "I-Wagen",
+    "Neon",
+    "Raiden",
+    "La Coureuse",
+    "Buffalo EVX"
+   ],
+   "tarifs": {
+    "jours13": 71250,
+    "jours47": 52250,
+    "mois1": 95000,
+    "mois3": 85500
+   }
+  },
+  {
+   "nom": "Personnalisé",
+   "vehicules": [],
+   "tarifs": {
+    "jours13": 75000,
+    "jours47": 55000,
+    "mois1": 100000,
+    "mois3": 90000
+   }
+  }
+ ]
+}

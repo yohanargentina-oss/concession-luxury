@@ -1,0 +1,121 @@
+{
+  "promo": {
+    "actif": true,
+    "titre": "PROMO Du moment",
+    "jusquau": "",
+    "vehicules": [
+      {
+        "nom": "ZENTORNO",
+        "image": "images/pages/accueil/zentorno-1280.webp",
+        "prix": 2610000,
+        "ancienPrix": 2900000,
+        "lien": ""
+      }
+    ]
+  },
+  "blocs": [],
+  "destockage": [
+    {
+      "nom": "Asterope",
+      "image": "images/pages/destockage/asterope-vue-devant-1280.webp",
+      "ancienPrix": 65000,
+      "prix": 45000,
+      "vendu": false
+    },
+    {
+      "nom": "Youga",
+      "image": "images/pages/destockage/youga-gtav-front-1280.webp",
+      "ancienPrix": 50000,
+      "prix": 45000,
+      "vendu": false
+    },
+    {
+      "nom": "pATRIOT STRETCH",
+      "image": "images/pages/destockage/patriotstretch-gtao-front-1280.webp",
+      "ancienPrix": 700000,
+      "prix": 650000,
+      "vendu": false
+    },
+    {
+      "nom": "Krieger",
+      "image": "images/pages/destockage/krieger-1280.webp",
+      "ancienPrix": 2300000,
+      "prix": 2000000,
+      "vendu": false
+    },
+    {
+      "nom": "sentinel",
+      "image": "images/pages/destockage/sentinel-gtav-front-1-1280.webp",
+      "ancienPrix": 112500,
+      "prix": 100000,
+      "vendu": false
+    },
+    {
+      "nom": "Weevil",
+      "image": "images/pages/destockage/weevil-1280.webp",
+      "ancienPrix": 150000,
+      "prix": 135000,
+      "vendu": false
+    },
+    {
+      "nom": "Stretch",
+      "image": "images/pages/destockage/stretch-1-1280.webp",
+      "ancienPrix": 850000,
+      "prix": 800000,
+      "vendu": false
+    },
+    {
+      "nom": "rhapsody",
+      "image": "images/pages/destockage/rhapsody-1280.webp",
+      "ancienPrix": 5500,
+      "prix": 4500,
+      "vendu": false
+    },
+    {
+      "nom": "Surfer",
+      "image": "images/pages/destockage/surfer-gtav-front-1280.webp",
+      "ancienPrix": 42000,
+      "prix": 38000,
+      "vendu": false
+    },
+    {
+      "nom": "Gauntlet",
+      "image": "images/pages/destockage/gauntlet-1280.webp",
+      "ancienPrix": 75000,
+      "prix": 65000,
+      "vendu": false
+    },
+    {
+      "nom": "Minimus [ new ]",
+      "image": "images/pages/destockage/minimus-gtaoee-frontquarter-1280.webp",
+      "ancienPrix": 270000,
+      "prix": 250000,
+      "vendu": false
+    },
+    {
+      "nom": "CLUB",
+      "image": "images/pages/destockage/club-gtao-front-1280.webp",
+      "ancienPrix": 9500,
+      "prix": 8500,
+      "vendu": false
+    },
+    {
+      "nom": "vendu",
+      "image": "images/pages/destockage/chatgpt-image-20-avr-2026-00-02-08-1280.webp",
+      "prix": null,
+      "vendu": true
+    },
+    {
+      "nom": "vendu",
+      "image": "images/pages/destockage/chatgpt-image-20-avr-2026-00-02-08-1280.webp",
+      "prix": null,
+      "vendu": true
+    },
+    {
+      "nom": "vendu",
+      "image": "images/pages/destockage/chatgpt-image-20-avr-2026-00-02-08-1280.webp",
+      "prix": null,
+      "vendu": true
+    }
+  ]
+}

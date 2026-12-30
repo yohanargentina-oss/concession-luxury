@@ -1,0 +1,10 @@
+dist/
+prive/
+reprise/
+donnees/
+*-origine.mp4
+.env
+__pycache__/
+docs/
+service/
+outils/recuperer*.py

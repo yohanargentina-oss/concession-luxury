@@ -1,0 +1,215 @@
+{
+ "vip": [
+  {
+   "image": "images/pages/programme-v-i-p/capture-decran-2025-09-30-043112-1280.webp",
+   "html": "<ul><li><ul><li>VIP Business = Entreprise / Association</li> <li>Prix : 1 500 000$,</li> <li>Besoin d’un justificatif d’entreprise ou d’association (Seuls le PDG / co-PDG ou le parrain de l’association peuvent avoir ce VIP.)</li> <li>-10% sur toute la catégorie Vans,</li> <li>-10% sur toute la catégorie Off-Road,</li> <li>Autorisation d’acheter plus de 10 véhicules d’un coup.,</li> <li>Accès prioritaire à la file d’attente.</li></ul></li></ul>"
+  },
+  {
+   "image": "images/pages/programme-v-i-p/vehicule-de-luxe-vip-confort-3-1280.webp",
+   "html": "<ul><li>VIP Confort – 1 Semaine <ul><li>Prix : 250 000$,</li> <li>-5% sur tous les véhicules (Hors Super &amp; Limités),</li> <li>Accès prioritaire à la file d’attente.</li><li>Accès privilégié à chaque <strong>évènements</strong>.</li><li>Accès a 1 véhicule <strong>gratuit</strong> en location de la gamme <strong>économique</strong> à la gamme <strong>médium</strong>.</li></ul></li></ul>"
+  },
+  {
+   "image": "images/pages/programme-v-i-p/chatgpt-image-30-sept-2025-04-24-17-1280.webp",
+   "html": "<ul><li>VIP Éminent – 1 Mois<ul><li>Prix : 2 500 000$,</li><li>-8% sur tous les véhicules (Hors Limités – Super),</li><li>Bon d’achat de 500 000$ a usage unique.,</li><li>Accès prioritaire à la file d’attente.</li><li>Accès privilégié à chaque <strong>évènements</strong>.</li><li>Accès à 3 véhicules <strong>gratuits</strong> en location de la gamme <strong>économique</strong> à <strong>Prémium</strong> ou 1 véhicule de la gamme <strong>Prémium+</strong></li></ul></li></ul>"
+  },
+  {
+   "image": "images/pages/programme-v-i-p/capture-decran-2025-09-30-042418-1280.webp",
+   "html": "<ul><li>VIP Signature – 3 mois<ul><li>Prix : 5 000 000$</li><li>Bon d’achat de 1 000 000$ a usage unique<ul><li>10% sur tous les véhicules (Hors Limités – Super)</li></ul></li><li>Accès prioritaire à la file d’attente</li><li>Livraison des véhicules offert (Uniquement Super)</li><li>Accès privilégié à chaque <strong>évènements</strong>.</li><li>5 Véhicules <strong>gratuits</strong> en location de la gamme <strong>économique</strong> à <strong>prémium</strong> ou 2 véhicules de la gamme <strong>Prémium+</strong></li></ul></li></ul>"
+  },
+  {
+   "image": "images/pages/programme-v-i-p/chatgpt-image-30-sept-2025-04-17-46-1280.webp",
+   "html": "<ul><li>VIP Prestige – Permanent<ul><li>Prix : 20 000 000$,</li><li>Accès prioritaire à la file d’attente.</li><li>Accès prioritaire aux véhicules limités.,</li><li>Prix usine sur toute les catégorie de véhicules (hors Limités et super),</li><li>-8% Sur les supers.,</li><li>Bon d’achat de 2 500 000$ a usage unique.,</li><li>Livraison des véhicules offert (Toute catégorie)</li><li>Accès à toute les gammes de location à tout moment</li><li>Accès privilégié à chaque évènements.</li></ul></li></ul>"
+  }
+ ],
+ "evenements": {
+  "image": "images/pages/evenements/affiche1-1280.webp",
+  "titre": "Bienvenue à la grande soirée de Vente de Véhicules d'Occasion sur la plage !",
+  "paragraphes": [
+   "<strong>🌴 Rendez-vous ce mercredi 23 avril à partir de 18h</strong> pour une soirée pas comme les autres !",
+   "Ce soir-là, Classic Motors organise un événement exceptionnel, accompagné de ses formidables partenaires : <strong>L’Abattoir, Atom Burger et la LTD de Paleto</strong>. Ensemble, ils vous donnent rendez-vous au Bar sur la Plage, dans une ambiance détendue, festive et ensoleillée !",
+   "Un bus festif diffusera de la musique tout au long de la soirée, pendant que vous flânerez entre les stands pour acheter votre futur véhicule d’occasion directement sur le sable, au son des bonnes vibes !",
+   "Envie d’aventure ? Des balades en sous-marin seront proposées pour les curieux en quête de sensations marines !",
+   "Boissons et nourriture offertes grâce à nos partenaires, avec des collations savoureuses pour tous les goûts !",
+   "Venez faire des bonnes affaires, partager un bon moment, rire, discuter, danser, et peut-être repartir au volant d’un nouveau bijou mécanique !",
+   "<strong>Ce mercredi 23 avril à partir de 18h</strong>, c’est de la musique, de la bonne humeur, des bonnes affaires… que du bonheur !",
+   "On vous attend nombreux ! @👤 | Citoyen"
+  ]
+ },
+ "plan": {
+  "textes": [
+   "<strong>Où nous trouver ?</strong><br>Le concessionaire Luxury Autos est situé au cœur de Los Santos, à quelques pas de la route principale et du gouvernement.",
+   "emplacement du concessionnaire"
+  ],
+  "image": "images/pages/ou-sommes-nous/image-1280.webp"
+ },
+ "peintures": [
+  {
+   "nom": "Violet évêque",
+   "prix": 300000,
+   "texte": "Un violet riche, intense et majestueux.",
+   "image": "images/pages/paint/violet-eveque-1280.webp"
+  },
+  {
+   "nom": "Vert Foncé",
+   "prix": 300000,
+   "texte": "Un vert profond et intense.",
+   "image": "images/pages/paint/vert-fonce-1280.webp"
+  },
+  {
+   "nom": "Jaune Pastel",
+   "prix": 300000,
+   "texte": "Un jaune pâle et doux",
+   "image": "images/pages/paint/jaune-pastel-1280.webp"
+  },
+  {
+   "nom": "Café au Lait",
+   "prix": 300000,
+   "texte": "Un beige brun doux et crémeux.",
+   "image": "images/pages/paint/cafe-au-lait-1280.webp"
+  },
+  {
+   "nom": "Rose Pouf",
+   "prix": 300000,
+   "texte": "Un rose vif, rond et assumé.",
+   "image": "images/pages/paint/rose-pouf-1280.webp"
+  },
+  {
+   "nom": "Vert Pastel",
+   "prix": 300000,
+   "texte": "Un vert très doux, apaisant et printanier.",
+   "image": "images/pages/paint/vert-pastel-1280.webp"
+  },
+  {
+   "nom": "Cerise",
+   "prix": 300000,
+   "texte": "Un rouge vif et juteux, éclatant et séduisant.",
+   "image": "images/pages/paint/cerise-1280.webp"
+  },
+  {
+   "nom": "Sapin",
+   "prix": 300000,
+   "texte": "Un vert sapin agrémenté, original et éclatant.",
+   "image": "images/pages/paint/sapin-1280.webp"
+  },
+  {
+   "nom": "Diamant Brut",
+   "prix": 300000,
+   "texte": "Un gris très clair, presque translucide.",
+   "image": "images/pages/paint/diamant-1280.webp"
+  },
+  {
+   "nom": "Mûr",
+   "prix": 300000,
+   "texte": "Un violet foncé, intense et velouté.",
+   "image": "images/pages/paint/mur-1280.webp"
+  },
+  {
+   "nom": "Or Rose",
+   "prix": 300000,
+   "texte": "Un doré délicatement rosé, chic et tendance.",
+   "image": "images/pages/paint/or-rose-1280.webp"
+  },
+  {
+   "nom": "Écume",
+   "prix": 300000,
+   "texte": "Frais et léger comme la mousse des vagues.",
+   "image": "images/pages/paint/ecume-1280.webp"
+  },
+  {
+   "nom": "Sable",
+   "prix": 300000,
+   "texte": "Un beige clair, subtil et sophistiqué.",
+   "image": "images/pages/paint/sable-1280.webp"
+  },
+  {
+   "nom": "Noir Pirate",
+   "prix": 300000,
+   "texte": "Un noir profond et mystérieux.",
+   "image": "images/pages/paint/noir-pirate-1280.webp"
+  },
+  {
+   "nom": "Citron Vert",
+   "prix": 300000,
+   "texte": "Un vert ultra lumineux, presque fluo.",
+   "image": "images/pages/paint/jaune-stabilo-1280.webp"
+  },
+  {
+   "nom": "Corail Sport",
+   "prix": 300000,
+   "texte": "Un mélange vibrant, énergique et moderne.",
+   "image": "images/pages/paint/corail-1280.webp"
+  },
+  {
+   "nom": "Bleu Nuit",
+   "prix": 300000,
+   "texte": "Un bleu très foncé, profond et élégant.",
+   "image": "images/pages/paint/bleu-nuit-1280.webp"
+  },
+  {
+   "nom": "Lavande",
+   "prix": 300000,
+   "texte": "Un violet clair délicat, frais et floral.",
+   "image": "images/pages/paint/lavande-1280.webp"
+  },
+  {
+   "nom": "Grenat",
+   "prix": 300000,
+   "texte": "Un rouge profond, noble et intense.",
+   "image": "images/pages/paint/grenat-1280.webp"
+  },
+  {
+   "nom": "Émeraude",
+   "prix": 300000,
+   "texte": "Un vert précieux évoquant la pierre fine.",
+   "image": "images/pages/paint/emeraude-1280.webp"
+  },
+  {
+   "nom": "Bleu Électrique",
+   "prix": 300000,
+   "texte": "Un bleu très vif et lumineux",
+   "image": "images/pages/paint/bleu-electrique-1280.webp"
+  },
+  {
+   "nom": "Prune",
+   "prix": 300000,
+   "texte": "Un violet foncé riche et sophistiqué.",
+   "image": "images/pages/paint/prune-1280.webp"
+  },
+  {
+   "nom": "Couché de Soleil",
+   "prix": 300000,
+   "texte": "Un dégradé chaleureux.",
+   "image": "images/pages/paint/couche-de-soleil-1280.webp"
+  },
+  {
+   "nom": "Bleu Ciel Chromé",
+   "prix": 300000,
+   "texte": "Un bleu clair lumineux.",
+   "image": "images/pages/paint/bleu-ciel-chrome-1280.webp"
+  },
+  {
+   "nom": "Vert Kawasaki",
+   "prix": 300000,
+   "texte": "Un vert vif et éclatant.",
+   "image": "images/pages/paint/vert-kawasaki-1280.webp"
+  },
+  {
+   "nom": "Rouge Torino",
+   "prix": 300000,
+   "texte": "Un rouge intense et sportif.",
+   "image": "images/pages/paint/rouge-torino-1-1280.webp"
+  },
+  {
+   "nom": "Barbe à Papa",
+   "prix": 300000,
+   "texte": "Doux comme une friandise de fête foraine.",
+   "image": "images/pages/paint/barbe-a-papa-1280.webp"
+  },
+  {
+   "nom": "Vert Olive",
+   "prix": 300000,
+   "texte": "Un vert profond et naturel.",
+   "image": "images/pages/paint/vert-olive-1280.webp"
+  }
+ ]
+}
