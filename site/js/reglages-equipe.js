@@ -3,6 +3,7 @@ import { dateLongue, e } from '../gabarits/accueil.mjs';
 
 const DROITS = {
   accueil: ['Accueil', 'Changer la promo et les blocs de la page d’accueil.'],
+  menu: ['Menu', 'Choisir les pages qui s’affichent dans le menu du site.'],
   destockage: ['Déstockage', 'Choisir les véhicules en déstockage et leurs prix.'],
   boutique: ['Boutique', 'Ajouter, modifier et retirer les articles de la boutique.'],
   calendrier: ['Calendrier', 'Gérer les clients, les cadeaux et les mots secrets du calendrier.'],

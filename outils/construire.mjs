@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { adresse, blocs, destockage, e, image, prix, promo } from '../site/gabarits/accueil.mjs';
+import { MENU, MENU2 } from '../site/gabarits/menu.mjs';
 import { PAR_PAGE, appliquer, carte, cle, fiche, fil, photo, rang, similaires, voisins } from '../site/gabarits/boutique.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -33,14 +34,13 @@ const img = (src, o = {}) => image(src, { base: BASE, ...o });
 const empreinte = (f) => createHash('sha1').update(readFileSync(join(RACINE, 'site', f))).digest('hex').slice(0, 8);
 const actif = (f) => `${BASE}/${f}?v=${empreinte(f)}`;
 
-const MENU = [['', 'ACCUEIL'], ['boutique/', 'Boutique'], ['destockage/', 'Déstockage'], ['calendrier/', 'Calendrier'], ['programme-v-i-p/', 'Programme V.I.P'], ['locations/', 'Locations']];
-const MENU2 = [['ou-sommes-nous/', 'Ou sommes-nous ?']];
+const { caches } = existsSync(join(RACINE, 'contenu/menu.json')) ? lire('menu.json') : { caches: [] }; // enlevées du menu dans les réglages
 // Les textes gardent leur gras et leurs listes ; toute autre balise est affichée telle quelle.
 const riche = (t) => e(t).replace(/&lt;(\/?(?:strong|em|ul|li)|br)&gt;/g, '<$1>').replace(/&amp;amp;/g, '&amp;');
 const donnees = (id, v) => `<script type="application/json" id="${id}">${JSON.stringify(v).replace(/</g, '\\u003c')}</script>`;
 
 function page(chemin, { titre, description, corps, partage = 'images/pages/accueil/zentorno-1280.webp', script = '', styles = [], classe = '', cache = false }) {
-  const liens = (liste) => liste.map(([c, t]) => `<a href="${u(c)}"${c === chemin ? ' aria-current="page"' : ''}>${t}</a>`).join('');
+  const liens = (liste) => liste.map(([c, t]) => `<a href="${u(c)}" data-menu="${c}"${caches.includes(c) ? ' data-menu-cache' : ''}${c === chemin ? ' aria-current="page"' : ''}>${t}</a>`).join('');
   const html = `<!doctype html>
 <html lang="fr">
 <head>
@@ -67,6 +67,7 @@ ${cache ? '<meta name="robots" content="noindex">' : `<link rel="canonical" href
 <main id="contenu">${corps}</main>
 <footer class="pied"><nav aria-label="Autres pages">${liens(MENU2)}</nav><p class="or">2025 LUXURY AUTO – ALL RIGHTS RESERVED.</p></footer>
 <script>window.LUXURY=${JSON.stringify({ base: BASE, service: SERVICE }).replace(/</g, '\\u003c')}</script>
+<script type="module" src="${actif('js/menu.js')}"></script>
 ${script ? `<script type="module" src="${actif(script)}"></script>` : ''}
 </body>
 </html>`;

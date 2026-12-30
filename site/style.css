@@ -121,3 +121,5 @@ button,input,select,textarea{font:inherit;color:inherit}
 @media(max-width:520px){.avent{grid-template-columns:repeat(2,1fr)}.avent-rang{flex-wrap:wrap}.avent-rang label{flex-basis:200px}.marques{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:480px){.teintes{grid-template-columns:1fr}}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+/* Un lien enlevé du menu dans les réglages. */
+[data-menu-cache]{display:none!important}

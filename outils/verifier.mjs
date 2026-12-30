@@ -25,7 +25,7 @@ const dire = (ok, quoi, detail = '') => { if (!ok) echecs++; console.log(`${ok ?
 const donnees = join(TMP, 'donnees'); const copie = join(TMP, 'site');
 for (const d of ['calendrier', 'locations', 'precommande', 'boutique', 'admin']) mkdirSync(join(donnees, d), { recursive: true });
 mkdirSync(join(copie, 'contenu'), { recursive: true });
-for (const f of ['accueil', 'locations', 'categories', 'produits', 'boutique']) cpSync(join(RACINE, `contenu/${f}.json`), join(copie, `contenu/${f}.json`));
+for (const f of ['accueil', 'locations', 'categories', 'produits', 'boutique', 'menu']) cpSync(join(RACINE, `contenu/${f}.json`), join(copie, `contenu/${f}.json`));
 writeFileSync(join(donnees, 'precommande/reglages.json'), JSON.stringify({ codes: 'ESSAI-42', webhook: '', categories: [
   { id: 'phares', titre: 'Couleur des <b>phares</b>', etape: 'esthetique', options: [{ id: 'origine', nom: 'Origine', description: '', badge: '', precision: false }, { id: 'choix', nom: 'Couleur au choix', description: '', badge: 'VIP', precision: true }] },
   { id: 'livraison', titre: 'Livraison', etape: 'livraison', options: [{ id: 'standard', nom: 'Livraison standard', description: 'prise en charge habituelle', badge: '', precision: false }] }] }));
@@ -204,6 +204,20 @@ try {
   await v.selectOption('[name=gamme]', 'Économique'); await v.selectOption('[name=type]', 'Courte durée'); await v.fill('[name=duree]', '1');
   dire((await v.textContent('.lar-estimate-value')).replace(/\D/g, '') === '4100', 'location, nouveau tarif affiché sans reconstruire', await v.textContent('.lar-estimate-value'));
   await v.close();
+  // Le menu : le déstockage enlevé, sa page toujours ouverte.
+  const enregistrerMenu = async () => { await p.click('.enregistrer button'); await p.waitForFunction(() => /C’est enregistré/.test(document.querySelector('.enregistrer .message').textContent), null, { timeout: 8000 }); };
+  await p.click('[data-onglet=menu]'); await p.waitForSelector('[data-cle="montre.2"]'); await p.uncheck('[data-cle="montre.2"]'); await p.uncheck('[data-cle="montre.6"]'); await enregistrerMenu();
+  await p.screenshot({ path: join(CAPTURES, 'reglages-menu.png') });
+  const mv = await ctx.newPage();
+  await mv.goto(`${URL_SITE}/`); await mv.waitForSelector('.menu [data-menu-cache]', { state: 'attached', timeout: 8000 }).catch(() => {});
+  dire(await mv.locator('.menu a:visible').count() === 5 && await mv.locator('.menu [data-menu="destockage/"]').isHidden() && await mv.locator('.pied a:visible').count() === 0, 'menu, déstockage enlevé en haut et page enlevée en bas');
+  await mv.screenshot({ path: join(CAPTURES, 'menu-sans-destockage.png') });
+  await mv.setViewportSize({ width: 390, height: 844 }); await mv.goto(`${URL_SITE}/destockage/`); await mv.click('.tiroir summary');
+  dire(await mv.locator('.tiroir a:visible').count() === 5 && await mv.locator('.soldes li').count() === 15, 'menu du téléphone sans déstockage, page toujours ouverte');
+  await mv.close();
+  await p.check('[data-cle="montre.2"]'); await p.check('[data-cle="montre.6"]'); await enregistrerMenu();
+  dire(readFileSync(join(copie, 'contenu/menu.json'), 'utf8').includes('"caches": []'), 'menu, tout remis');
+
   // La boutique : un article neuf en brouillon, puis en ligne, puis un article modifié et un autre retiré.
   const enLigne = () => (existsSync(join(copie, 'contenu/boutique.json')) ? JSON.parse(readFileSync(join(copie, 'contenu/boutique.json'), 'utf8')) : {});
   const fini = (page, re) => page.waitForFunction((r) => new RegExp(r).test(document.querySelector('.panneau').textContent + document.querySelector('.enregistrer .message')?.textContent), re, { timeout: 8000 }).catch(() => {});
