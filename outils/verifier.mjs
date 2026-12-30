@@ -14,7 +14,7 @@ const RACINE = fileURLToPath(new URL('..', import.meta.url));
 const TMP = mkdtempSync(join(tmpdir(), 'luxury-'));
 const CAPTURES = process.argv[2] || join(TMP, 'captures');
 const { chromium } = createRequire(import.meta.url)(join(execSync('npm root -g').toString().trim(), 'playwright'));
-const [PS, PW] = [8791, 8792];
+const [PS, PW] = [8793, 8794];
 const SERVICE = `http://127.0.0.1:${PS}`;
 const URL_SITE = `http://127.0.0.1:${PW}/concession-luxury`;
 const MDP = randomBytes(12).toString('hex');
@@ -23,9 +23,9 @@ const dire = (ok, quoi, detail = '') => { if (!ok) echecs++; console.log(`${ok ?
 
 // Des réglages d'essai, dans un dossier jetable. Le contenu du projet n'est pas touché.
 const donnees = join(TMP, 'donnees'); const copie = join(TMP, 'site');
-for (const d of ['calendrier', 'locations', 'precommande']) mkdirSync(join(donnees, d), { recursive: true });
+for (const d of ['calendrier', 'locations', 'precommande', 'boutique', 'admin']) mkdirSync(join(donnees, d), { recursive: true });
 mkdirSync(join(copie, 'contenu'), { recursive: true });
-for (const f of ['accueil', 'locations']) cpSync(join(RACINE, `contenu/${f}.json`), join(copie, `contenu/${f}.json`));
+for (const f of ['accueil', 'locations', 'categories', 'produits', 'boutique']) cpSync(join(RACINE, `contenu/${f}.json`), join(copie, `contenu/${f}.json`));
 writeFileSync(join(donnees, 'precommande/reglages.json'), JSON.stringify({ codes: 'ESSAI-42', webhook: '', categories: [
   { id: 'phares', titre: 'Couleur des <b>phares</b>', etape: 'esthetique', options: [{ id: 'origine', nom: 'Origine', description: '', badge: '', precision: false }, { id: 'choix', nom: 'Couleur au choix', description: '', badge: 'VIP', precision: true }] },
   { id: 'livraison', titre: 'Livraison', etape: 'livraison', options: [{ id: 'standard', nom: 'Livraison standard', description: 'prise en charge habituelle', badge: '', precision: false }] }] }));
@@ -68,17 +68,26 @@ try {
     for (const c of pages) {
       await p.goto(`${URL_SITE}/${c}`, { waitUntil: 'load' });
       const m = await p.evaluate(async () => {
-        document.querySelectorAll('img').forEach((i) => { i.loading = 'eager'; });
-        await Promise.all([...document.images].filter((i) => i.src).map((i) => i.decode().catch(() => {})));
+        // Les réglages en ligne peuvent redessiner une liste pendant l'attente : on recommence tant que de nouvelles images arrivent.
+        let redessinees = 0;
+        for (let tour = 0; tour < 8; tour++) {
+          const neuves = [...document.images].filter((i) => i.getAttribute('src') && (i.loading !== 'eager' || !i.naturalWidth));
+          if (!neuves.length) break;
+          if (tour) redessinees += neuves.filter((i) => i.loading !== 'eager').length;
+          neuves.forEach((i) => { i.loading = 'eager'; });
+          await Promise.all(neuves.map((i) => i.decode().catch(() => {})));
+          await new Promise((r) => setTimeout(r, 60));
+        }
         const vu = (x) => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden';
         return {
-          deborde: document.documentElement.scrollWidth - innerWidth,
+          redessinees, deborde: document.documentElement.scrollWidth - innerWidth,
           mortes: [...document.images].filter((i) => i.getAttribute('src') && !i.naturalWidth).map((i) => i.src),
           petits: [...document.querySelectorAll('main button:not(.agrandir), main .bouton, main input:not([type=checkbox]):not([type=file]):not([tabindex="-1"]), main select, summary')].filter((x) => vu(x) && x.getBoundingClientRect().height < 43.5).map((x) => x.textContent.trim().slice(0, 30)),
           h1: document.querySelectorAll('h1').length, liens: [...document.links].map((a) => a.href),
         };
       });
       m.liens.forEach((x) => liens.add(x.split('#')[0]));
+      if (m.redessinees) console.log(`      ${l}px /${c} : ${m.redessinees} images redessinées par les réglages`);
       if (m.deborde > 0 || m.mortes.length || m.petits.length || m.h1 !== 1) dire(false, `${l}px /${c}`, JSON.stringify({ ...m, liens: undefined }).slice(0, 300));
       if (c !== 'reglages/') await p.screenshot({ path: join(CAPTURES, `${c.replaceAll('/', '-') || 'accueil-'}${l}.png`), fullPage: true });
     }
@@ -140,10 +149,10 @@ try {
 
   // 4. Les réglages : l'accueil
   await p.goto(`${URL_SITE}/reglages/`);
-  await p.fill('[name=mdp]', 'pas-le-bon'); await p.click('.connexion button');
+  await p.fill('[name=mdp]', 'pas-le-bon'); await p.click('.connexion button[type=submit]');
   await p.waitForFunction(() => document.querySelector('.connexion .message').textContent);
   dire(/faux/.test(await p.textContent('.connexion .message')), 'réglages, mauvais mot de passe refusé');
-  await p.fill('[name=mdp]', MDP); await p.click('.connexion button');
+  await p.fill('[name=mdp]', MDP); await p.click('.connexion button[type=submit]');
   await p.waitForSelector('[data-cle="promo.titre"]');
   await p.fill('[data-cle="promo.titre"]', 'Promo du Nouvel An <b>');
   await p.fill('[data-cle="promo.jusquau"]', '2027-01-07');
@@ -195,6 +204,74 @@ try {
   await v.selectOption('[name=gamme]', 'Économique'); await v.selectOption('[name=type]', 'Courte durée'); await v.fill('[name=duree]', '1');
   dire((await v.textContent('.lar-estimate-value')).replace(/\D/g, '') === '4100', 'location, nouveau tarif affiché sans reconstruire', await v.textContent('.lar-estimate-value'));
   await v.close();
+  // La boutique : un article neuf en brouillon, puis en ligne, puis un article modifié et un autre retiré.
+  const enLigne = () => (existsSync(join(copie, 'contenu/boutique.json')) ? JSON.parse(readFileSync(join(copie, 'contenu/boutique.json'), 'utf8')) : {});
+  const fini = (page, re) => page.waitForFunction((r) => new RegExp(r).test(document.querySelector('.panneau').textContent + document.querySelector('.enregistrer .message')?.textContent), re, { timeout: 8000 }).catch(() => {});
+  const ouvrirArticle = async (nom, id) => { if (await p.locator('[data-boutique=retour]').count()) await p.click('[data-boutique=retour]'); await p.fill('[data-boutique=chercher]', nom); await p.click(`[data-boutique=ouvrir][data-id="${id}"]`); await p.waitForSelector('[name=produit-nom]'); };
+  await p.click('[data-onglet=boutique]'); await p.click('[data-boutique=ajouter]');
+  await p.fill('[name=produit-nom]', 'Comète <i>'); await p.fill('[name=produit-prix]', '123000'); await p.fill('[name=produit-description]', 'Nombre De Places : 2');
+  await p.check('[name=produit-categorie][value=Super]');
+  await p.setInputFiles('[data-boutique=photos]', join(RACINE, 'images/entete/auto.webp')); await p.waitForSelector('.panneau img[src^="blob:"]');
+  await p.click('[data-boutique=brouillon]'); await fini(p, 'brouillon'); await p.waitForTimeout(600);
+  const brouillons = JSON.parse(readFileSync(join(donnees, 'boutique/brouillons.json'), 'utf8'));
+  dire(brouillons.length === 1 && brouillons[0].id === 'comete-i' && !JSON.stringify(enLigne()).includes('Comète'), 'boutique, brouillon gardé hors du public', brouillons[0]?.id);
+  await p.screenshot({ path: join(CAPTURES, 'reglages-boutique.png') });
+  await ouvrirArticle('comete', 'comete-i'); await p.screenshot({ path: join(CAPTURES, 'reglages-article.png'), fullPage: true });
+  await p.click('[data-boutique=ligne]'); await p.waitForTimeout(1200);
+  await ouvrirArticle('coquette d1', 'coquette-d1-new'); await p.fill('[name=produit-prix]', '411000'); await p.click('[data-boutique=ligne]'); await p.waitForTimeout(1200);
+  p.once('dialog', (d) => d.accept());
+  await ouvrirArticle('stirling', 'stirling-gt'); await p.click('[data-boutique=retirer]'); await p.waitForTimeout(1200);
+  const ch = enLigne();
+  dire(ch['comete-i']?.prix === 123000 && ch['coquette-d1-new']?.prix === 411000 && ch['stirling-gt']?.retire === true, 'boutique, ajout, prix et retrait enregistrés', Object.keys(ch).join(', '));
+  const b = await ctx.newPage();
+  await b.goto(`${URL_SITE}/boutique/?q=comete`); await b.waitForFunction(() => document.querySelectorAll('.vehicule:not([hidden])').length === 1, null, { timeout: 8000 }).catch(() => {});
+  dire(/Comète <i>/i.test(await b.locator('.vehicule:visible').first().textContent()) && await b.locator('.vehicule i').count() === 0, 'boutique publique, article neuf affiché');
+  await b.locator('.vehicule:visible a').first().click(); await b.waitForSelector('.fiche h1');
+  dire(/produit\/\?v=comete-i/.test(b.url()) && (await b.textContent('.fiche')).includes('123') && await b.locator('.fiche-grande img').evaluate((i) => i.decode().then(() => i.naturalWidth > 0, () => false)), 'fiche d’un article neuf', b.url());
+  await b.screenshot({ path: join(CAPTURES, 'article-neuf.png') });
+  await b.goto(`${URL_SITE}/produit/coquette-d1-new/`); await b.waitForFunction(() => /411/.test(document.querySelector('.fiche-prix')?.textContent), null, { timeout: 8000 }).catch(() => {});
+  dire(/411/.test(await b.textContent('.fiche-prix')), 'fiche modifiée affichée sans reconstruire');
+  await b.goto(`${URL_SITE}/produit/stirling-gt/`); await b.waitForTimeout(1500);
+  dire(!(await b.textContent('main')).includes('$5'), 'fiche retirée : la page le dit', (await b.textContent('main')).trim().replace(/\s+/g, ' ').slice(0, 90));
+  await b.goto(`${URL_SITE}/boutique/?q=stirling gt`); await b.waitForTimeout(1200);
+  dire(await b.locator('.vehicule:visible').count() === 0, 'boutique publique, article retiré');
+  await b.close();
+
+  // Les sous-admins : le propriétaire en crée un, qui en crée un autre, sans jamais dépasser ses droits.
+  await p.click('[data-onglet=equipe]'); await p.click('[data-equipe=nouveau]');
+  await p.fill('[name=nom-membre]', 'Bastien'); for (const d of ['accueil', 'boutique', 'equipe']) await p.check(`[name=droit][value=${d}]`);
+  await p.click('[data-equipe=creer]'); const prov = (await p.textContent('.provisoire code')).trim();
+  await p.screenshot({ path: join(CAPTURES, 'reglages-equipe.png') });
+  const entrer = async (nom, provisoire, neuf, l = 390) => {
+    const c = await nav.newContext({ viewport: { width: l, height: 844 } }); const q = await c.newPage();
+    q.on('pageerror', (x) => soucis.push(`erreur ${nom} : ${x.message}`));
+    await q.goto(`${URL_SITE}/reglages/`); await q.fill('[name=nom]', nom); await q.fill('[name=mdp]', provisoire); await q.click('.connexion button[type=submit]');
+    await q.waitForSelector('[name=encore]'); await q.fill('[name=ancien]', provisoire).catch(() => {}); await q.fill('[name=nouveau]', neuf); await q.fill('[name=encore]', neuf);
+    await q.click('form button[type=submit]'); await q.waitForSelector('.onglets'); await q.waitForTimeout(500);
+    return q;
+  };
+  const vus = (q) => q.locator('[data-onglet]').evaluateAll((x) => x.map((y) => y.dataset.onglet).join(' '));
+  const q1 = await entrer('Bastien', prov, 'mot-de-passe-de-bastien');
+  dire(await vus(q1) === 'accueil boutique equipe', 'sous-admin, seulement ses onglets', await vus(q1));
+  dire(await q1.evaluate(() => document.documentElement.scrollWidth <= innerWidth), 'réglages sur téléphone, rien ne déborde');
+  await q1.click('[data-onglet=equipe]'); await q1.click('[data-equipe=nouveau]');
+  dire(await q1.locator('[name=droit]').evaluateAll((x) => x.map((y) => y.value).join(' ')) === 'accueil boutique equipe', 'sous-admin, ne peut donner que ses droits');
+  await q1.fill('[name=nom-membre]', 'Clara'); await q1.check('[name=droit][value=accueil]'); await q1.click('[data-equipe=creer]');
+  const prov2 = (await q1.textContent('.provisoire code')).trim(); await q1.screenshot({ path: join(CAPTURES, 'equipe-telephone.png'), fullPage: true });
+  const q2 = await entrer('Clara', prov2, 'mot-de-passe-de-clara');
+  dire(await vus(q2) === 'accueil', 'sous-admin d’un sous-admin, seulement la promo', await vus(q2));
+  await q2.fill('[data-cle="promo.titre"]', 'Promo de Clara'); await q2.click('.enregistrer button');
+  await q2.waitForFunction(() => /C’est enregistré/.test(document.querySelector('.enregistrer .message').textContent), null, { timeout: 8000 }).catch(() => {});
+  const parClara = JSON.parse(readFileSync(join(copie, 'contenu/accueil.json'), 'utf8'));
+  dire(parClara.promo.titre === 'Promo de Clara' && parClara.destockage[0].prix === 44000, 'sous-admin, promo changée sans toucher au déstockage');
+  await p.click('[data-onglet=equipe]'); await p.waitForSelector('[data-equipe=bloquer]');
+  const texteEquipe = await p.textContent('.panneau');
+  dire(/Clara/.test(texteEquipe) && /Bastien/.test(texteEquipe), 'propriétaire, voit toute l’équipe et le journal'); await p.screenshot({ path: join(CAPTURES, 'reglages-equipe-2.png'), fullPage: true });
+  const comptes = JSON.parse(readFileSync(join(donnees, 'admin/comptes.json'), 'utf8'));
+  await p.click(`[data-equipe=bloquer][data-id="${comptes.find((x) => x.nom === 'Bastien').id}"]`); await p.waitForTimeout(1200);
+  await q2.fill('[data-cle="promo.titre"]', 'Encore moi'); await q2.click('.enregistrer button').catch(() => {}); await q2.waitForTimeout(1200);
+  dire(JSON.parse(readFileSync(join(copie, 'contenu/accueil.json'), 'utf8')).promo.titre === 'Promo de Clara', 'bloquer un sous-admin bloque aussi les siens', (await q2.textContent('#reglages')).trim().replace(/\s+/g, ' ').slice(0, 120));
+
   await p.click('[data-onglet=calendrier]');
   await p.waitForSelector('[data-cle=clients]');
   await p.fill('[data-cle="jourTest"]', '14'); await p.click('.enregistrer button');

@@ -1,11 +1,18 @@
 // La page de réglages : elle remplace Elementor pour l’accueil, et l’admin WordPress pour le reste.
 import { adresse, blocs, e, promo } from '../gabarits/accueil.mjs';
+import { appliquer, photo as photoDe } from '../gabarits/boutique.mjs';
+import { frais } from './frais.js';
+import { ongletBoutique } from './reglages-boutique.js';
+import { ongletEquipe } from './reglages-equipe.js';
 
 const { base, service } = window.LUXURY;
 const zone = document.querySelector('#reglages');
 let jeton = sessionStorage.getItem('luxury_jeton') || '';
 let catalogue = [];
+let compte = null; // qui est connecté, et ses droits
+const peut = (droit) => compte.droits.includes(droit);
 const apercus = new Map(); // image envoyée mais pas encore en ligne : on montre la copie de l'ordinateur
+const tailles = new Map(); // largeur et hauteur des images envoyées
 const quitter = (ev) => ev.preventDefault();
 const modifie = (oui) => { (oui ? addEventListener : removeEventListener)('beforeunload', quitter); };
 
@@ -19,9 +26,12 @@ async function api(methode, chemin, corps) {
     r = await rep.json();
   } catch { throw new Error('La connexion s’est coupée. Rien n’a été enregistré : réessayez dans un instant.'); }
   if (r.ok) return r;
-  if (r.code === 'connexion') { jeton = ''; sessionStorage.removeItem('luxury_jeton'); }
-  throw new Error(r.message || 'Le service n’a pas répondu. Réessayez dans un instant.');
+  if (r.code === 'connexion') oublier();
+  if (r.code === 'mot-de-passe' && compte) { compte.aChanger = true; motDePasse(); }
+  throw Object.assign(new Error(r.message || 'Le service n’a pas répondu. Réessayez dans un instant.'), { code: r.code });
 }
+function oublier() { jeton = ''; sessionStorage.removeItem('luxury_jeton'); }
+const retenir = (r) => { jeton = r.jeton; compte = r.compte; sessionStorage.setItem('luxury_jeton', jeton); };
 
 const champ = (libelle, cle, valeur, o = {}) => `<label class="champ ${o.classe || ''}"><span>${libelle}</span>${
   o.type === 'long' ? `<textarea data-cle="${cle}" rows="${o.lignes || 4}">${e(valeur)}</textarea>`
@@ -40,7 +50,7 @@ function poser(objet, cle, valeur) {
 const lireChamp = (el) => (el.type === 'checkbox' ? el.checked : el.type === 'number' ? (el.value === '' ? null : Number(el.value)) : el.value);
 
 // La photo est réduite sur l'ordinateur avant l'envoi : une capture 4K devient une image légère.
-async function envoyerPhoto(fichier) {
+async function envoyerPhoto(fichier, nom = fichier.name) {
   const im = await createImageBitmap(fichier).catch(() => { throw new Error('Cette photo ne s’ouvre pas. Choisissez une image PNG, JPEG ou WebP.'); });
   const k = Math.min(1, 1280 / im.width);
   const toile = Object.assign(document.createElement('canvas'), { width: Math.round(im.width * k), height: Math.round(im.height * k) });
@@ -48,39 +58,97 @@ async function envoyerPhoto(fichier) {
   let blob = await new Promise((r) => { toile.toBlob(r, 'image/webp', 0.84); });
   if (blob.type !== 'image/webp') blob = await new Promise((r) => { toile.toBlob(r, 'image/jpeg', 0.86); });
   const donnees = await new Promise((r) => { const l = new FileReader(); l.onload = () => r(l.result.split(',')[1]); l.readAsDataURL(blob); });
-  const { chemin } = await api('POST', 'image', { nom: fichier.name, type: blob.type, donnees });
+  const { chemin } = await api('POST', 'image', { nom, type: blob.type, donnees });
   apercus.set(chemin, URL.createObjectURL(blob));
+  tailles.set(chemin, { l: toile.width, h: toile.height });
   return chemin;
 }
 
 function connexion(texte = '') {
+  compte = null;
+  delete zone.dataset.sale;
+  modifie(false);
   zone.innerHTML = `<form class="connexion"><h1>Réglages du site</h1>
+    <label class="champ"><span>Votre nom</span><input name="nom" autocomplete="username" maxlength="40"><small>Si vous êtes le propriétaire du site, laissez cette case vide pour ouvrir vos réglages.</small></label>
     <label class="champ"><span>Mot de passe</span><input type="password" name="mdp" autocomplete="current-password" required></label>
     <button class="bouton" type="submit">Entrer</button><p class="message" role="alert">${e(texte)}</p></form>`;
   const form = zone.querySelector('form');
   form.addEventListener('submit', async (ev) => {
     ev.preventDefault();
+    const bouton = form.querySelector('button');
+    bouton.disabled = true;
     try {
-      ({ jeton } = await api('POST', 'connexion', { motDePasse: form.mdp.value }));
-      sessionStorage.setItem('luxury_jeton', jeton);
-      ouvrir('accueil');
+      retenir(await api('POST', 'connexion', { nom: form.elements.nom.value.trim(), motDePasse: form.mdp.value }));
+      entrer(form.mdp.value);
     } catch (err) { form.querySelector('.message').textContent = err.message; }
+    bouton.disabled = false;
   });
 }
 
-const ONGLETS = { accueil: ['Accueil', ongletAccueil], destockage: ['Déstockage', ongletDestockage], calendrier: ['Calendrier', ongletCalendrier], locations: ['Locations', ongletLocations], precommande: ['Précommande VIP', ongletPrecommande] };
+const entrer = (provisoire) => (compte.aChanger ? motDePasse(provisoire) : ouvrir());
+
+// À la première connexion d'un sous-admin, cet écran passe avant tout le reste.
+function motDePasse(provisoire = '') {
+  const premier = compte.aChanger;
+  delete zone.dataset.sale;
+  modifie(false);
+  const saisie = (libelle, nom, auto, valeur = '', aide = '') => `<label class="champ"><span>${libelle}</span><input type="password" name="${nom}" autocomplete="${auto}" value="${e(valeur)}" required>${aide ? `<small>${aide}</small>` : ''}</label>`;
+  zone.innerHTML = `<form class="connexion"><h1>${premier ? 'Choisissez votre mot de passe' : 'Changer mon mot de passe'}</h1>
+    ${premier ? '<p>Le mot de passe que vous avez reçu ne sert qu’une fois. Choisissez-en un à vous, puis les réglages s’ouvriront.</p>' : ''}
+    ${saisie(premier ? 'Le mot de passe que vous avez reçu' : 'Votre mot de passe actuel', 'ancien', 'current-password', provisoire)}
+    ${saisie('Votre nouveau mot de passe', 'nouveau', 'new-password', '', 'Écrivez au moins 12 caractères.')}
+    ${saisie('Le même nouveau mot de passe, une deuxième fois', 'encore', 'new-password')}
+    <button class="bouton" type="submit">Enregistrer mon mot de passe</button><p class="message" role="alert"></p>
+    <button class="bouton calme" type="button">${premier ? 'Se déconnecter' : 'Revenir aux réglages'}</button></form>`;
+  const form = zone.querySelector('form');
+  const dit = form.querySelector('.message');
+  form.querySelector('.calme').onclick = () => { if (premier) { oublier(); connexion('Vous êtes déconnecté.'); } else ouvrir(); };
+  form.addEventListener('submit', async (ev) => {
+    ev.preventDefault();
+    const { ancien, nouveau, encore } = form.elements;
+    if (nouveau.value.length < 12) { dit.textContent = 'Le nouveau mot de passe est trop court. Écrivez au moins 12 caractères.'; return; }
+    if (nouveau.value !== encore.value) { dit.textContent = 'Les deux nouveaux mots de passe sont différents. Retapez-les tous les deux.'; return; }
+    try {
+      retenir(await api('POST', 'compte/mot-de-passe', { ancien: ancien.value, nouveau: nouveau.value }));
+      ouvrir();
+    } catch (err) { if (jeton) dit.textContent = err.message; else connexion(err.message); }
+  });
+}
+
+const ONGLETS = {
+  accueil: ['Accueil', ongletAccueil, ['accueil']], destockage: ['Déstockage', ongletDestockage, ['destockage']],
+  boutique: ['Boutique', (panneau) => ongletBoutique(panneau, outils), ['boutique']],
+  calendrier: ['Calendrier', ongletCalendrier, ['calendrier', 'bons']], locations: ['Locations', ongletLocations, ['locations']],
+  precommande: ['Précommande VIP', ongletPrecommande, ['precommande']], equipe: ['Équipe', (panneau) => ongletEquipe(panneau, outils), ['equipe']],
+};
+const SANS_BARRE = ['boutique', 'equipe']; // ces onglets ont leurs propres boutons, à côté de ce qu'ils enregistrent
 async function ouvrir(nom) {
   modifie(false);
-  zone.innerHTML = `<nav class="onglets" aria-label="Réglages">${Object.entries(ONGLETS).map(([k, [t]]) => `<button type="button" data-onglet="${k}" ${k === nom ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><div class="panneau"><p>Un instant…</p></div>
-    <div class="enregistrer"><p class="message info" role="status"></p><button class="bouton" type="button">Enregistrer</button></div>`;
+  delete zone.dataset.sale;
+  const permis = Object.entries(ONGLETS).filter(([, [, , droits]]) => droits.some(peut));
+  const choisi = permis.some(([k]) => k === nom) ? nom : permis[0]?.[0];
+  zone.innerHTML = `<div class="qui-barre"><p>${compte.proprietaire ? 'Vous êtes connecté comme propriétaire du site.' : `Vous êtes connecté sous le nom <strong>${e(compte.nom)}</strong>.`}</p>
+    <div>${compte.proprietaire ? '' : '<button type="button" class="bouton calme" data-compte="mdp">Changer mon mot de passe</button>'}<button type="button" class="bouton calme" data-compte="sortir">Se déconnecter</button></div></div>
+    <nav class="onglets" aria-label="Réglages">${permis.map(([k, [t]]) => `<button type="button" data-onglet="${k}" ${k === choisi ? 'aria-current="page"' : ''}>${t}</button>`).join('')}</nav><div class="panneau"><p>Un instant…</p></div>
+    <div class="enregistrer" ${!choisi || SANS_BARRE.includes(choisi) ? 'hidden' : ''}><p class="message info" role="status"></p><button class="bouton" type="button">Enregistrer</button></div>`;
+  const quitte = () => !zone.dataset.sale || confirm('Vos changements ne sont pas enregistrés. Voulez-vous quand même changer de page ?');
+  zone.querySelector('.qui-barre').addEventListener('click', (ev) => {
+    const geste = ev.target.dataset.compte;
+    if (!geste || !quitte()) return;
+    if (geste === 'mdp') motDePasse();
+    else { oublier(); connexion('Vous êtes déconnecté.'); }
+  });
   zone.querySelector('.onglets').addEventListener('click', (ev) => {
     const k = ev.target.dataset.onglet;
-    if (k && (!zone.dataset.sale || confirm('Vos changements ne sont pas enregistrés. Voulez-vous quand même changer de page ?'))) { delete zone.dataset.sale; ouvrir(k); }
+    if (k && quitte()) ouvrir(k);
   });
-  try { await ONGLETS[nom][1](zone.querySelector('.panneau')); } catch (err) { if (jeton) zone.querySelector('.panneau').innerHTML = `<p class="message">${e(err.message)}</p>`; else connexion(err.message); }
+  const panneau = zone.querySelector('.panneau');
+  if (!choisi) { panneau.innerHTML = '<p>Votre compte n’ouvre encore aucun onglet. Demandez à la personne qui l’a créé de vous donner un droit, puis rechargez cette page.</p>'; return; }
+  try { await ONGLETS[choisi][1](panneau); } catch (err) { if (jeton) panneau.innerHTML = `<p class="message">${e(err.message)}</p>`; else connexion(err.message); }
 }
 const dire = (t, erreur) => { const m = zone.querySelector('.enregistrer .message'); if (m) { m.textContent = t; m.classList.toggle('info', !erreur); } };
 const sale = () => { zone.dataset.sale = '1'; modifie(true); dire('Vos changements ne sont pas encore enregistrés.'); };
+const propre = () => { delete zone.dataset.sale; modifie(false); };
 
 function brancher(panneau, etat, { dessiner, change = () => {}, enregistrer, agir = () => {} }) {
   panneau.oninput = (ev) => { const c = ev.target.dataset.cle; if (c) { poser(etat, c, lireChamp(ev.target)); sale(); change(c, ev.target); } };
@@ -113,7 +181,9 @@ function brancher(panneau, etat, { dessiner, change = () => {}, enregistrer, agi
 /* ---------- L'accueil ---------- */
 const PAGES = [['', 'Aucun lien'], ['boutique/', 'La boutique'], ['destockage/', 'Le déstockage'], ['locations/', 'Les locations'], ['calendrier/', 'Le calendrier'], ['preorder-vip/', 'La précommande VIP'], ['programme-v-i-p/', 'Le programme VIP'], ['evenements/', 'Les événements'], ['magazine/', 'Le magazine'], ['paint/', 'Les peintures'], ['ou-sommes-nous/', 'Où nous trouver']];
 const lireCatalogue = async () => {
-  if (!catalogue.length) catalogue = await fetch(`${base}/contenu/produits.json`).then((r) => r.json()).catch(() => []);
+  const [liste, changes] = await Promise.all([fetch(`${base}/contenu/produits-complets.json`).then((r) => r.json()).catch(() => []), frais('boutique.json')]);
+  const construits = new Set(liste.map((p) => p.id)); // un article ajouté depuis la mise en ligne n'a pas encore sa propre page
+  catalogue = appliquer(liste, changes).map((p) => ({ id: p.id, nom: p.nom, prix: p.prix, image: photoDe(p), lien: construits.has(p.id) ? `produit/${p.id}/` : `produit/?v=${p.id}` }));
 };
 async function ongletAccueil(panneau) {
   const { accueil: etat } = await api('GET', 'accueil');
@@ -148,7 +218,7 @@ async function ongletAccueil(panneau) {
 
   const choixLien = (cle, lien) => {
     const connu = PAGES.some(([l]) => l === (lien || ''));
-    return `<label class="champ"><span>Où mène le bouton</span><select data-cle="${cle}">${PAGES.map(([l, t]) => `<option value="${l}" ${l === (lien || '') ? 'selected' : ''}>${t}</option>`).join('')}<optgroup label="Un véhicule">${catalogue.map((p) => `<option value="produit/${p.id}/" ${`produit/${p.id}/` === lien ? 'selected' : ''}>${e(p.nom)}</option>`).join('')}</optgroup>${connu || catalogue.some((p) => `produit/${p.id}/` === lien) ? '' : `<option value="${e(lien)}" selected>${e(lien)}</option>`}</select></label>`;
+    return `<label class="champ"><span>Où mène le bouton</span><select data-cle="${cle}">${PAGES.map(([l, t]) => `<option value="${l}" ${l === (lien || '') ? 'selected' : ''}>${t}</option>`).join('')}<optgroup label="Un véhicule">${catalogue.map((p) => `<option value="${e(p.lien)}" ${p.lien === lien ? 'selected' : ''}>${e(p.nom)}</option>`).join('')}</optgroup>${connu || catalogue.some((p) => p.lien === lien) ? '' : `<option value="${e(lien)}" selected>${e(lien)}</option>`}</select></label>`;
   };
   function dessiner() {
     const { promo: p, blocs: b } = etat;
@@ -175,7 +245,7 @@ async function ongletAccueil(panneau) {
     const i = ev.target.dataset.prendre;
     const x = i && catalogue.find((c) => c.id === ev.target.value);
     if (!x) return;
-    etat.promo.vehicules[i] = { nom: x.nom, image: x.image, prix: x.prix || null, ancienPrix: x.prix || null, lien: `produit/${x.id}/` };
+    etat.promo.vehicules[i] = { nom: x.nom, image: x.image, prix: x.prix || null, ancienPrix: x.prix || null, lien: x.lien };
     sale(); dessiner();
   });
   dessiner();
@@ -234,8 +304,9 @@ async function ongletDestockage(panneau) {
       const manque = etat.destockage.find((v) => !v.nom.trim() || (!v.prix && !v.vendu));
       if (manque) throw new Error(`Il manque le nom ou le prix ${manque.nom ? `de « ${manque.nom} »` : 'd’un véhicule'}. Complétez-le ou retirez-le, puis enregistrez.`);
       // La promo et les blocs sont relus au dernier moment, pour ne pas écraser un changement fait ailleurs.
-      const { accueil: frais } = await api('GET', 'accueil');
-      await api('PUT', 'accueil', { promo: frais.promo, blocs: frais.blocs, destockage: etat.destockage });
+      // Sans le droit sur l'accueil, on n'envoie que le déstockage, et le service garde le reste.
+      const autre = peut('accueil') ? (await api('GET', 'accueil')).accueil : null;
+      await api('PUT', 'accueil', { ...(autre ? { promo: autre.promo, blocs: autre.blocs } : {}), destockage: etat.destockage });
       return 'C’est enregistré. Le déstockage change sur le site dans cinq minutes environ.';
     },
   });
@@ -254,8 +325,8 @@ async function ongletLocations(panneau) {
         <div class="deux">${tarif(i, g, 'jours13', 'Prix par jour, de 1 à 3 jours, en $')}${tarif(i, g, 'jours47', 'Prix par jour, de 4 à 7 jours, en $')}${tarif(i, g, 'mois1', 'Prix par mois, pour 1 mois, en $')}${tarif(i, g, 'mois3', 'Prix par mois, pour 2 ou 3 mois, en $')}</div>
         ${ordre('gammes', i, etat.gammes.length)}</fieldset>`).join('')}
       <button class="bouton calme" type="button" data-agir="ajouter">Ajouter une gamme</button></section>
-    <section><h2>Le message Discord</h2>${webhookChamp(etat.webhook, 'Chaque demande de location est envoyée dans ce salon. Gardez cette adresse pour vous.')}
-      ${champ('Qui prévenir à chaque demande', 'mentions', etat.mentions, { type: 'long', lignes: 2, aide: 'Écrivez @here, ou le code d’un rôle comme <@&123456>. Si la case reste vide, personne n’est prévenu.'.replace(/</g, '&lt;') })}</section>
+    ${compte.proprietaire ? `<section><h2>Le message Discord</h2>${webhookChamp(etat.webhook, 'Chaque demande de location est envoyée dans ce salon. Gardez cette adresse pour vous.')}
+      ${champ('Qui prévenir à chaque demande', 'mentions', etat.mentions, { type: 'long', lignes: 2, aide: 'Écrivez @here, ou le code d’un rôle comme <@&123456>. Si la case reste vide, personne n’est prévenu.'.replace(/</g, '&lt;') })}</section>` : ''}
     <section><h2>Les dernières demandes</h2>${demandes(recues, 'Aucune demande de location n’est arrivée pour le moment.', (d) => `${d.date} : ${d.nom}, ${d.vehicule}, ${d.totalTexte}`, (d) => [
       ['Téléphone', d.telephone], ['Radio D', d.discord || 'Non renseigné'], ['Gamme', d.gamme], ['Type', d.type],
       ['Durée', `${d.duree} ${d.type === 'Courte durée' ? 'jour(s)' : 'mois'}`], ['Tarif', d.unitaireTexte], ['Total', d.totalTexte],
@@ -272,7 +343,7 @@ async function ongletLocations(panneau) {
         tarifs: Object.fromEntries(Object.entries(tarifs).map(([k, v]) => [k, v ?? 0])),
       }));
       if (gammes.some((g) => !g.nom.trim())) throw new Error('Une gamme n’a pas de nom. Donnez-lui un nom ou retirez-la, puis enregistrez.');
-      await api('PUT', 'locations', { gammes, webhook: etat.webhook, mentions: etat.mentions });
+      await api('PUT', 'locations', { gammes, ...(compte.proprietaire ? { webhook: etat.webhook, mentions: etat.mentions } : {}) });
       return 'C’est enregistré. Le formulaire de location change sur le site dans cinq minutes environ.';
     },
   });
@@ -296,7 +367,7 @@ async function ongletPrecommande(panneau) {
         <button class="bouton calme" type="button" data-agir="choix" data-i="${i}">Ajouter un choix dans cette catégorie</button>
         <p>Les boutons ci-dessous déplacent ou retirent toute la catégorie.</p>${ordre('categories', i, etat.categories.length)}</fieldset>`).join('')}
       <button class="bouton calme" type="button" data-agir="categorie">Ajouter une catégorie</button></section>
-    <section><h2>Le message Discord</h2>${webhookChamp(etat.webhook, 'Chaque précommande est envoyée dans ce salon. Gardez cette adresse pour vous.')}</section>
+    ${compte.proprietaire ? `<section><h2>Le message Discord</h2>${webhookChamp(etat.webhook, 'Chaque précommande est envoyée dans ce salon. Gardez cette adresse pour vous.')}</section>` : ''}
     <section><h2>Les dernières précommandes</h2>${demandes(recues, 'Aucune précommande n’est arrivée pour le moment.', (d) => `${d.date} : ${d.nom}, ${d.numero}`, (d) => [
       ['Code VIP', d.code], ['Couleur souhaitée', d.couleur], ...d.choix.map((c) => [c.titre, c.valeur]), ['Lieu de livraison', d.lieu], ['Demande spéciale', d.demande],
     ])}</section></div>`;
@@ -310,7 +381,7 @@ async function ongletPrecommande(panneau) {
       sale(); dessiner();
     },
     async enregistrer() {
-      await api('PUT', 'precommande', { codes: etat.codes, categories: etat.categories, webhook: etat.webhook });
+      await api('PUT', 'precommande', { codes: etat.codes, categories: etat.categories, ...(compte.proprietaire ? { webhook: etat.webhook } : {}) });
       return 'C’est enregistré. La page de précommande utilise dès maintenant ces codes et ces choix.';
     },
   });
@@ -318,15 +389,19 @@ async function ongletPrecommande(panneau) {
 
 /* ---------- Le calendrier ---------- */
 async function ongletCalendrier(panneau) {
-  const [{ reglages: etat, motsChoisis }, bilan] = await Promise.all([api('GET', 'calendrier'), api('GET', 'calendrier/gagnants')]);
+  const reglable = peut('calendrier');
+  const [lu, bilan] = await Promise.all([reglable ? api('GET', 'calendrier') : null, peut('bons') ? api('GET', 'calendrier/gagnants') : null]);
+  const etat = lu?.reglages ?? {};
+  const motsChoisis = lu?.motsChoisis ?? [];
+  zone.querySelector('.enregistrer button').hidden = !reglable;
   function dessiner() {
     panneau.innerHTML = `<div class="formulaire large">
-    <section><h2>Les clients</h2>${champ('Un nom par ligne', 'clients', etat.clients, { type: 'long', lignes: 10, aide: 'Seules ces personnes peuvent ouvrir leur calendrier.' })}
+    ${reglable ? `<section><h2>Les clients</h2>${champ('Un nom par ligne', 'clients', etat.clients, { type: 'long', lignes: 10, aide: 'Seules ces personnes peuvent ouvrir leur calendrier.' })}
       <details class="question"><summary>Un client a oublié son mot secret (${motsChoisis.length} mots choisis)</summary><ul class="mots">${motsChoisis.map((n) => `<li>${e(n)}<button type="button" data-agir="effacer" data-nom="${e(n)}">Effacer son mot secret</button></li>`).join('') || '<li>Personne n’a encore choisi de mot secret.</li>'}</ul></details></section>
-    <section><h2>Les cadeaux</h2><p>Chaque jour a 4 cadeaux possibles, avec leurs chances en %.</p>${etat.jours.map((j, d) => `<details class="question"><summary>${d ? d + 1 : '1er'} décembre : ${e(j.map((c) => c.prix).filter(Boolean).join(', ') || 'aucun cadeau')}</summary><div class="lots">${j.map((c, s) => `<div class="lot">${champ(`Cadeau ${s + 1}`, `jours.${d}.${s}.prix`, c.prix)}${champ('Chances, en %', `jours.${d}.${s}.probabilite`, c.probabilite, { type: 'number', plus: 'min="0" max="100" step="any"' })}${photo(`jours.${d}.${s}.image`, c.image)}</div>`).join('')}</div></details>`).join('')}</section>
-    <section><h2>Les bons gagnés en ${bilan.annee}</h2><button class="bouton calme" type="button" data-agir="csv">Télécharger la liste</button><div class="tableau"><table><thead><tr><th>Jour</th><th>Client</th><th>Cadeau</th><th>Bon</th><th>Remis</th></tr></thead><tbody>${bilan.gagnants.map((g) => `<tr><td>${g.jour}</td><td>${e(g.client)}</td><td>${e(g.prix)}</td><td>${e(g.bon)}</td><td><button type="button" data-agir="remis" data-bon="${e(g.bon)}">${g.remisLe ? 'Remis, annuler' : 'Marquer comme remis'}</button></td></tr>`).join('') || '<tr><td colspan="5">Aucune case ouverte pour l’instant.</td></tr>'}</tbody></table></div></section>
-    <section><h2>Le message Discord</h2>${champ('Adresse du webhook', 'webhook', etat.webhook, { type: 'password', plus: 'autocomplete="off"' })}${champ('Message envoyé à chaque case ouverte', 'modeleDiscord', etat.modeleDiscord, { type: 'long', lignes: 6, aide: 'Les mots entre accolades sont remplacés : {client}, {day}, {prize}, {voucher}, {image}.' })}</section>
-    <section><h2>Essayer le calendrier</h2>${coche('Mode test : tant que vous êtes connecté ici, vous ouvrez les cases sans prendre celles des clients', 'modeTest', etat.modeTest)}${champ('Faire comme si on était le (décembre)', 'jourTest', etat.jourTest, { type: 'number', plus: 'min="1" max="25"' })}</section></div>`;
+    <section><h2>Les cadeaux</h2><p>Chaque jour a 4 cadeaux possibles, avec leurs chances en %.</p>${etat.jours.map((j, d) => `<details class="question"><summary>${d ? d + 1 : '1er'} décembre : ${e(j.map((c) => c.prix).filter(Boolean).join(', ') || 'aucun cadeau')}</summary><div class="lots">${j.map((c, s) => `<div class="lot">${champ(`Cadeau ${s + 1}`, `jours.${d}.${s}.prix`, c.prix)}${champ('Chances, en %', `jours.${d}.${s}.probabilite`, c.probabilite, { type: 'number', plus: 'min="0" max="100" step="any"' })}${photo(`jours.${d}.${s}.image`, c.image)}</div>`).join('')}</div></details>`).join('')}</section>` : ''}
+    ${bilan ? `<section><h2>Les bons gagnés en ${bilan.annee}</h2><button class="bouton calme" type="button" data-agir="csv">Télécharger la liste</button><div class="tableau"><table><thead><tr><th>Jour</th><th>Client</th><th>Cadeau</th><th>Bon</th><th>Remis</th></tr></thead><tbody>${bilan.gagnants.map((g) => `<tr><td>${g.jour}</td><td>${e(g.client)}</td><td>${e(g.prix)}</td><td>${e(g.bon)}</td><td><button type="button" data-agir="remis" data-bon="${e(g.bon)}">${g.remisLe ? 'Remis, annuler' : 'Marquer comme remis'}</button></td></tr>`).join('') || '<tr><td colspan="5">Aucune case ouverte pour l’instant.</td></tr>'}</tbody></table></div></section>` : ''}
+    ${reglable ? `<section><h2>Le message Discord</h2>${compte.proprietaire ? champ('Adresse du webhook', 'webhook', etat.webhook, { type: 'password', plus: 'autocomplete="off"' }) : ''}${champ('Message envoyé à chaque case ouverte', 'modeleDiscord', etat.modeleDiscord, { type: 'long', lignes: 6, aide: 'Les mots entre accolades sont remplacés : {client}, {day}, {prize}, {voucher}, {image}.' })}</section>
+    <section><h2>Essayer le calendrier</h2>${coche('Mode test : tant que vous êtes connecté ici, vous ouvrez les cases sans prendre celles des clients', 'modeTest', etat.modeTest)}${champ('Faire comme si on était le (décembre)', 'jourTest', etat.jourTest, { type: 'number', plus: 'min="1" max="25"' })}</section>` : ''}</div>`;
   }
   dessiner();
   brancher(panneau, etat, {
@@ -345,10 +420,33 @@ async function ongletCalendrier(panneau) {
         }
       } catch (err) { dire(err.message, true); }
     },
-    async enregistrer() { await api('PUT', 'calendrier', etat); return 'C’est enregistré. Le calendrier est à jour.'; },
+    async enregistrer() {
+      const envoi = { ...etat };
+      if (!compte.proprietaire) { delete envoi.webhook; delete envoi.mentions; }
+      await api('PUT', 'calendrier', envoi);
+      return 'C’est enregistré. Le calendrier est à jour.';
+    },
   });
 }
 
-if (!service) zone.innerHTML = '<h1>Réglages du site</h1><p>Le service des réglages n’est pas encore branché : cette page marchera dès qu’il sera en ligne.</p>';
-else if (jeton) ouvrir('accueil');
-else connexion();
+// Ce que les onglets Boutique et Équipe empruntent à cette page.
+const outils = {
+  api, envoyerPhoto, apercus, tailles, base, propre, modifie,
+  sale: () => { zone.dataset.sale = '1'; modifie(true); },
+  compte: () => compte,
+};
+
+async function demarrer() {
+  if (!service) { zone.innerHTML = '<h1>Réglages du site</h1><p>Le service des réglages n’est pas encore branché : cette page marchera dès qu’il sera en ligne.</p>'; return; }
+  if (!jeton) { connexion(); return; }
+  zone.innerHTML = '<p>Un instant…</p>';
+  try {
+    compte = (await api('GET', 'compte')).compte;
+    entrer();
+  } catch (err) {
+    if (!jeton) { connexion(err.message); return; }
+    zone.innerHTML = `<div class="connexion"><p class="message" role="alert">${e(err.message)}</p><button class="bouton" type="button">Réessayer</button></div>`;
+    zone.querySelector('button').onclick = demarrer;
+  }
+}
+demarrer();

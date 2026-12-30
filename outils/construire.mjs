@@ -1,11 +1,12 @@
 // Construit le site : contenu/*.json + images/ + site/ -> dist/ (mise en ligne : outils/mettre-en-ligne.mjs)
 // node outils/construire.mjs                      (adresse github.io, réglée dans contenu/site.json)
 // BASE= SITE=https://auto.exemple.fr node outils/construire.mjs   (adresse à la racine)
-import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { createHash } from 'node:crypto';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { adresse, blocs, destockage, e, image, prix, promo } from '../site/gabarits/accueil.mjs';
+import { PAR_PAGE, appliquer, carte, cle, fiche, fil, photo, rang, similaires, voisins } from '../site/gabarits/boutique.mjs';
 
 const RACINE = join(dirname(fileURLToPath(import.meta.url)), '..');
 const DIST = process.env.SORTIE || join(RACINE, 'dist');
@@ -15,7 +16,9 @@ const reglages = lire('site.json');
 const BASE = (process.env.BASE ?? reglages.base ?? '').replace(/\/+$/, '');
 const SERVICE = (process.env.SERVICE ?? reglages.service ?? '').replace(/\/+$/, '');
 const SITE = (process.env.SITE ?? reglages.adresse ?? '').replace(/\/+$/, '');
-const produits = lire('produits.json');
+// Ce que les réglages ont changé dans la boutique depuis (contenu/boutique.json) passe par-dessus le catalogue.
+const changes = existsSync(join(RACINE, 'contenu/boutique.json')) ? lire('boutique.json') : {};
+const produits = appliquer(lire('produits.json'), changes);
 const accueil = lire('accueil.json');
 const textes = lire('textes.json');
 const { gammes } = lire('locations.json');
@@ -25,7 +28,6 @@ const icones = JSON.parse(readFileSync(join(RACINE, 'site/icones.json'), 'utf8')
 const NOM = 'Luxury Auto';
 const u = (chemin = '') => adresse(chemin, BASE) || `${BASE}/`;
 const img = (src, o = {}) => image(src, { base: BASE, ...o });
-const photo = (p, n = 0) => (p.images[n] ? `${p.images[n].src}-1280.webp` : 'images/marque/logo-1280.webp');
 
 // Une empreinte dans l'adresse : après une mise à jour, personne ne garde l'ancienne feuille de style.
 const empreinte = (f) => createHash('sha1').update(readFileSync(join(RACINE, 'site', f))).digest('hex').slice(0, 8);
@@ -73,23 +75,10 @@ ${script ? `<script type="module" src="${actif(script)}"></script>` : ''}
   writeFileSync(sortie, html);
 }
 
-const ORDRE = ['Services', 'Compacts', 'Coupés', 'Gang', 'Off Road', 'Muscle', 'Sedans', 'Sports', 'Sports Classics', 'Super', 'SUVs', 'Vans', 'Véhicules limités', 'NEWS VÉHICULES', 'Remorques', 'Packs', 'Électriques', 'Véhicules Saisonniers', 'Drift'];
-const rang = (n) => (ORDRE.includes(n) ? ORDRE.indexOf(n) : ORDRE.length);
 const categories = [...produits.reduce((m, p) => {
   for (const c of p.categories) m.set(c, [...(m.get(c) || []), p]);
   return m;
 }, new Map())].sort((a, b) => rang(a[0]) - rang(b[0]));
-const cle = (t) => t.normalize('NFKD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
-
-const PAR_PAGE = 16;
-const carte = (p, i = 0) => `
-<li class="vehicule" data-nom="${e(cle(p.nom).replace(/-/g, ' '))}" data-prix="${p.prix}" data-cat="${p.categories.map(cle).join(' ')}"${i < PAR_PAGE ? '' : ' hidden'}>
-  <a href="${u(`produit/${p.id}/`)}">
-    ${img(photo(p), { alt: '', tailles: '(max-width: 767px) 50vw, 400px', l: p.images[0]?.l, h: p.images[0]?.h })}
-    <span class="vehicule-nom">${e(p.nom)}</span><span class="vehicule-prix">${p.ancienPrix > p.prix ? `<s>${prix(p.ancienPrix)}</s> ` : ''}${prix(p.prix)}</span>
-  </a>
-</li>`;
-
 rmSync(DIST, { recursive: true, force: true });
 mkdirSync(DIST, { recursive: true });
 
@@ -113,15 +102,14 @@ ${blocs(accueil.blocs, BASE)}
 
 /* Boutique et fiches */
 const parPrix = [...produits].sort((a, b) => b.prix - a.prix);
-const fil = (...l) => `<nav class="fil" aria-label="Fil d’Ariane"><a href="${u()}">Accueil</a>${l.map(([t, c]) => ` / ${c ? `<a href="${u(c)}">${e(t)}</a>` : e(t)}`).join('')}</nav>`;
 page('boutique/', {
   titre: 'Boutique – Luxury Auto', description: `Le catalogue complet de Luxury Auto : ${produits.length} véhicules et services, avec leurs prix.`, script: 'js/boutique.js',
-  corps: `<div class="boutique"><h1 class="vh">Boutique</h1>${fil(['Boutique'])}
+  corps: `<div class="boutique"><h1 class="vh">Boutique</h1>${fil(BASE, ['Boutique'])}
   <nav class="rayons" aria-label="Catégories"><p class="or">Catégories :</p><ul>${categories.map(([n, l]) => `<li><a href="${u(`boutique/?rayon=${cle(n)}`)}" data-rayon="${cle(n)}">${e(n)} <span>(${l.length})</span></a></li>`).join('')}</ul></nav>
   <div class="etalage">
     <div class="barre"><p class="compte" aria-live="polite">Affichage de 1–${PAR_PAGE} sur ${produits.length} résultats</p>
     <select name="tri" aria-label="Trier les véhicules"><option value="plus">Tri par tarif décroissant</option><option value="moins">Tri par tarif croissant</option><option value="recent">Tri du plus récent au plus ancien</option><option value="nom">Tri par nom</option></select></div>
-    <ul class="vehicules">${parPrix.map((p, i) => carte(p, i).replace('<li ', `<li data-recent="${produits.indexOf(p)}" `)).join('')}</ul>
+    <ul class="vehicules">${parPrix.map((p, i) => carte(p, i, { base: BASE }).replace('<li ', `<li data-recent="${produits.indexOf(p)}" `)).join('')}</ul>
     <p class="rien" hidden>Aucun véhicule ne correspond à votre recherche. <a href="${u('boutique/')}">Voir toute la boutique</a></p>
     <nav class="pages" aria-label="Pages de la boutique"></nav>
   </div>
@@ -129,29 +117,21 @@ page('boutique/', {
 });
 const liseuse = `<dialog class="liseuse" aria-label="Photo en grand"><img alt=""><button type="button" class="fermer" data-fermer aria-label="Fermer">${icones.fermer}</button></dialog>`;
 for (const p of produits) {
-  const voisins = produits.filter((x) => x !== p && x.categories.some((c) => p.categories.includes(c))).slice(0, 3);
-  const rayon = p.categories.at(-1);
   page(`produit/${p.id}/`, {
     titre: `${p.nom} – Luxury Auto`, partage: photo(p), script: 'js/fiche.js',
     description: `${p.nom} chez Luxury Auto. ${p.prix ? `Prix : ${prix(p.prix)}. ` : ''}${(p.description || '').replace(/\s*\n\s*/g, ', ')}`.slice(0, 155),
-    corps: `
-<article class="fiche">
-  <div class="fiche-photos">
-    <div class="fiche-grande">${img(photo(p), { alt: p.nom, tailles: '(max-width: 767px) 100vw, 1280px', l: p.images[0]?.l, h: p.images[0]?.h, tot: true })}<button type="button" class="agrandir" aria-label="Voir la photo en grand">${icones.loupe}</button></div>
-    ${p.images.length > 1 ? `<ul>${p.images.map((x, i) => `<li><button type="button" data-src="${u(`${x.src}-1280.webp`)}" aria-label="Voir la photo ${i + 1}"${i ? '' : ' aria-current="true"'}><img src="${u(`${x.src}-480.webp`)}" alt="" loading="lazy"></button></li>`).join('')}</ul>` : ''}
-  </div>
-  <div class="fiche-texte">
-    ${fil(...(rayon ? [[rayon, `boutique/?rayon=${cle(rayon)}`]] : []), [p.nom])}
-    <h1>${e(p.nom)}</h1>
-    ${(p.description || '').split('\n').filter(Boolean).map((t) => `<p>${e(t)}</p>`).join('')}
-    <p class="fiche-prix">${p.ancienPrix > p.prix ? `<s><span class="vh">Ancien prix : </span>${prix(p.ancienPrix)}</s> ` : ''}${prix(p.prix)}</p>
-    ${p.enStock ? '' : '<p>Rupture de stock</p>'}
-  </div>
-</article>
-${voisins.length ? `<section class="voisins"><h2>Produits similaires</h2><ul>${voisins.map((x) => carte(x)).join('')}</ul></section>` : ''}
+    corps: `${fiche(p, { base: BASE, loupe: icones.loupe })}
+${voisins(similaires(p, produits), () => ({ base: BASE }))}
 ${liseuse}`,
   });
 }
+// La page des articles ajoutés depuis la dernière mise en ligne : vide ici, le navigateur la remplit (produit/?v=…).
+page('produit/', {
+  titre: 'Article – Luxury Auto', description: '', script: 'js/fiche.js', cache: true,
+  corps: `<div data-neuve><div class="boite perdu"><p role="status">La fiche de l’article se charge.</p></div></div>
+<template id="loupe">${icones.loupe}</template>
+${liseuse}`,
+});
 
 /* Déstockage, programme VIP, peintures, événements, plan */
 page('destockage/', {
@@ -225,11 +205,17 @@ rmSync(join(DIST, 'perdu'), { recursive: true });
 
 cpSync(join(RACINE, 'images'), join(DIST, 'images'), { recursive: true });
 for (const d of ['js', 'polices', 'gabarits', 'style.css', 'reglages.css', 'precommande.css', 'portail.css']) if (existsSync(join(RACINE, 'site', d))) cpSync(join(RACINE, 'site', d), join(DIST, d), { recursive: true });
+// Les morceaux de code s'appellent entre eux avec la même empreinte : après une mise à jour, aucun navigateur ne mélange ancien et nouveau.
+const modules = ['js', 'gabarits'].flatMap((d) => readdirSync(join(DIST, d)).map((f) => join(DIST, d, f)));
+const version = createHash('sha1').update(modules.map((f) => readFileSync(f)).join('')).digest('hex').slice(0, 8);
+for (const f of modules) writeFileSync(f, readFileSync(f, 'utf8').replace(/(\bfrom '\.{1,2}\/[\w./-]+)'/g, `$1?v=${version}'`));
 mkdirSync(join(DIST, 'contenu'), { recursive: true });
 writeFileSync(join(DIST, 'contenu/produits.json'), JSON.stringify(produits.map((p) => ({ id: p.id, nom: p.nom, prix: p.prix, image: photo(p) }))));
+// La liste entière, pour l'onglet Boutique des réglages.
+writeFileSync(join(DIST, 'contenu/produits-complets.json'), JSON.stringify(produits));
 writeFileSync(join(DIST, 'robots.txt'), `User-agent: *\nDisallow: ${BASE}/reglages/\n${SITE ? `Sitemap: ${SITE}/sitemap.xml\n` : ''}`);
 const pages = [...MENU.map((m) => m[0]), ...MENU2.map((m) => m[0]), 'paint/', 'evenements/', 'preorder-vip/', ...produits.map((p) => `produit/${p.id}/`)];
 writeFileSync(join(DIST, 'sitemap.xml'), `<?xml version="1.0" encoding="UTF-8"?>\n<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">${pages.map((p) => `<url><loc>${e(SITE)}/${p}</loc></url>`).join('')}</urlset>`);
 writeFileSync(join(DIST, '.nojekyll'), '');
 if (reglages.domaine && !BASE) writeFileSync(join(DIST, 'CNAME'), reglages.domaine);
-console.log(`${pages.length + 3} pages construites dans ${DIST}`);
+console.log(`${pages.length + 4} pages construites dans ${DIST}`);

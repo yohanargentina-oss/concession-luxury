@@ -1,6 +1,6 @@
 // Construit le site puis envoie dist/ sur la branche gh-pages, que GitHub Pages sert telle quelle.
 // GitHub ne donne aucune machine à ce compte depuis le 30/12/2026 : Actions est donc coupé sur ce dépôt.
-// À lancer après un changement du site. Les réglages (promo, blocs, déstockage, tarifs de location) s'affichent sans passer par ici.
+// À lancer après un changement du site. Les réglages (promo, blocs, déstockage, boutique, tarifs de location) s'affichent sans passer par ici.
 import { execFileSync } from 'node:child_process';
 import { existsSync, readdirSync } from 'node:fs';
 import { dirname, join } from 'node:path';
@@ -11,6 +11,18 @@ const DIST = join(RACINE, 'dist');
 const DEPOT = 'https://github.com/yohanargentina-oss/concession-luxury.git';
 const env = { ...process.env, GIT_DIR: join(RACINE, 'prive/publication.git'), GIT_WORK_TREE: DIST };
 const git = (...a) => execFileSync('git', a, { cwd: DIST, env, encoding: 'utf8', stdio: ['ignore', 'pipe', 'inherit'] }).trim();
+
+// Les réglages enregistrent directement dans « main » sur GitHub : on récupère ces changements avant de construire.
+// Seule une avance rapide est permise, pour ne rien mélanger ni rien écraser ici.
+const projet = (...a) => execFileSync('git', a, { cwd: RACINE, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }).trim();
+const arreter = (phrase, x) => {
+  console.error(phrase);
+  if (x?.stderr) console.error(String(x.stderr).trim());
+  process.exit(1);
+};
+if (projet('branch', '--show-current') !== 'main') arreter('Rien n’a été mis en ligne, parce que le projet n’est pas sur la branche « main ». Revenez sur « main », puis relancez la mise en ligne.');
+try { projet('fetch', '-q', 'origin', 'main'); } catch (x) { arreter('Rien n’a été mis en ligne, parce que GitHub n’a pas répondu. Vérifiez la connexion, puis relancez la mise en ligne.', x); }
+try { projet('merge', '-q', '--ff-only', 'origin/main'); } catch (x) { arreter('Rien n’a été mis en ligne : les changements enregistrés par les réglages ne peuvent pas être ajoutés tels quels au projet de cet ordinateur. Il faut d’abord réunir les deux versions de « main », puis relancer la mise en ligne.', x); }
 
 execFileSync(process.execPath, [join(RACINE, 'outils/construire.mjs')], { cwd: RACINE, stdio: 'inherit' });
 if (!existsSync(env.GIT_DIR)) {
