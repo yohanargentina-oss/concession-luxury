@@ -60,14 +60,14 @@ try {
   mkdirSync(CAPTURES, { recursive: true });
 
   // Dans les réglages : aller à une page par le menu (replié au téléphone), et mettre une image par la fenêtre de choix.
-  const allerA = async (q, cle) => { if (await q.locator('.ad-burger').isVisible()) await q.click('.ad-burger'); await q.click(`.ad-menu [data-onglet=${cle}]`); await q.waitForSelector(`.panneau[data-page=${cle}] :not(.attente)`); };
+  const allerA = async (q, cle) => { if (await q.locator('.reg-burger').isVisible()) await q.click('.reg-burger'); await q.click(`.reg-menu [data-onglet=${cle}]`); await q.waitForSelector(`.panneau[data-page=${cle}] :not(.attente)`); };
   const prendre = async (bouton, choisir) => { await p.click(bouton); await p.waitForSelector('.med-fenetre .med-grille li'); await choisir('.med-fenetre'); await p.waitForSelector('.med-fenetre [data-fin=oui]:enabled'); await p.click('.med-fenetre [data-fin=oui]'); await p.waitForSelector('.med-fenetre', { state: 'detached' }); };
   const envoyer = (bouton, fichier) => prendre(bouton, (f) => p.setInputFiles(`${f} [data-med=envoyer]`, fichier));
   // Chaque page des réglages, à deux tailles : rien ne déborde, aucune image morte, les boutons se touchent du doigt.
   const chaquePage = async () => {
     for (const [l, h] of [[390, 844], [1366, 768]]) {
       await p.setViewportSize({ width: l, height: h }); await p.waitForTimeout(300);
-      for (const cle of await p.locator('.ad-menu [data-onglet]').evaluateAll((x) => x.map((y) => y.dataset.onglet))) {
+      for (const cle of await p.locator('.reg-menu [data-onglet]').evaluateAll((x) => x.map((y) => y.dataset.onglet))) {
         await allerA(p, cle); await p.waitForTimeout(700);
         const m = await p.evaluate(() => {
           const vu = (x) => x.getClientRects().length && getComputedStyle(x).visibility !== 'hidden';
@@ -195,9 +195,11 @@ try {
   await p.waitForFunction(() => document.querySelector('.connexion .message').textContent);
   dire(/faux/.test(await p.textContent('.connexion .message')), 'réglages, mauvais mot de passe refusé');
   await p.fill('[name=mdp]', MDP); await p.click('.connexion button[type=submit]');
-  await p.waitForSelector('.ad-bord .ad-tuiles');
+  await p.waitForSelector('.reg-bord .reg-tuiles');
+  const nomsDePub = await p.evaluate(() => [...document.querySelectorAll('#reglages *')].flatMap((x) => [x.id, ...x.classList]).filter((n) => /^(ads?|advert\w*|adsense|banner|sponsor\w*)([-_]|$)/i.test(n)));
+  dire(!nomsDePub.length, `réglages, aucun nom qu'un bloqueur de publicité cache ${nomsDePub.join(' ')}`);
   dire(/À faire/.test(await p.textContent('.panneau')) && await p.locator('.entete, .pied').count() === 0, 'réglages, on arrive sur le tableau de bord');
-  await p.click('.ad-tuiles [data-aller=accueil]'); await p.waitForSelector('[data-cle="promo.titre"]');
+  await p.click('.reg-tuiles [data-aller=accueil]'); await p.waitForSelector('[data-cle="promo.titre"]');
   await p.reload(); await p.waitForSelector('[data-cle="promo.titre"]'); dire(true, 'réglages, la page ouverte revient après un rechargement');
   await p.fill('[data-cle="promo.titre"]', 'Promo du Nouvel An <b>');
   await p.fill('[data-cle="promo.jusquau"]', '2027-01-07');
@@ -314,7 +316,7 @@ try {
     q.on('pageerror', (x) => soucis.push(`erreur ${nom} : ${x.message}`));
     await q.goto(`${URL_SITE}/reglages/`); await q.fill('[name=nom]', nom); await q.fill('[name=mdp]', provisoire); await q.click('.connexion button[type=submit]');
     await q.waitForSelector('[name=encore]'); await q.fill('[name=ancien]', provisoire).catch(() => {}); await q.fill('[name=nouveau]', neuf); await q.fill('[name=encore]', neuf);
-    await q.click('form button[type=submit]'); await q.waitForSelector('.ad-menu', { state: 'attached' }); await q.waitForTimeout(500);
+    await q.click('form button[type=submit]'); await q.waitForSelector('.reg-menu', { state: 'attached' }); await q.waitForTimeout(500);
     return q;
   };
   const vus = (q) => q.locator('[data-onglet]').evaluateAll((x) => x.map((y) => y.dataset.onglet).join(' '));
@@ -369,7 +371,7 @@ try {
   await intrus.fill('#calendrier input', 'AUTRE-11'); await intrus.click('#calendrier [type=submit]');
   await intrus.waitForFunction(() => /pas le bon mot/.test(document.querySelector('#calendrier .message').textContent));
   dire(true, 'calendrier, mauvais mot secret refusé');
-  await p.setViewportSize({ width: 1366, height: 768 }); await p.goto(`${URL_SITE}/reglages/`); await p.waitForSelector('.ad-menu'); await chaquePage();
+  await p.setViewportSize({ width: 1366, height: 768 }); await p.goto(`${URL_SITE}/reglages/`); await p.waitForSelector('.reg-menu'); await chaquePage();
   dire(!soucis.filter((s) => s.startsWith('erreur')).length, 'aucune erreur dans le navigateur', soucis.filter((s) => s.startsWith('erreur')).join(' | '));
 } catch (x) { dire(false, 'arrêt en route', x.message.split('\n').slice(0, 3).join(' ')); } finally {
   await nav.close(); web.close(); srv.kill();

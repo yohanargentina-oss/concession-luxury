@@ -131,7 +131,7 @@ async function ouvrir(demande, sansTrace) {
 }
 // Le bouton « page précédente » du navigateur revient à la page de réglages d'avant.
 addEventListener('popstate', () => {
-  if (!jeton || !zone.querySelector('.ad')) return;
+  if (!jeton || !zone.querySelector('.reg')) return;
   if (coquille.peutQuitter()) ouvrir(location.hash.slice(1), true);
   else history.pushState(null, '', `#${zone.querySelector('.panneau').dataset.page}`);
 });
