@@ -1,5 +1,7 @@
+import { frais } from './frais.js';
+
 const { service } = window.LUXURY;
-const gammes = JSON.parse(document.querySelector('#gammes').textContent);
+let gammes = JSON.parse(document.querySelector('#gammes').textContent);
 const form = document.querySelector('.lar-card');
 const c = form.elements;
 const [aide, valeur, detail, statut] = ['#lar-aide', '.lar-estimate-value', '.lar-estimate-sub', '.lar-status'].map((s) => form.querySelector(s));
@@ -7,6 +9,20 @@ const AUTRE = 'Autre (au choix)';
 const argent = (n) => `${String(Math.round(n)).replace(/\B(?=(\d{3})+(?!\d))/g, '\u00a0')} $`;
 const gamme = () => gammes.find((g) => g.nom === c.gamme.value);
 const dire = (t, rate = false) => { statut.textContent = t; statut.classList.toggle('rate', rate); };
+
+// Les gammes et les tarifs du jour. Un choix déjà fait par le client ne bouge pas.
+frais('locations.json').then((r) => {
+  if (!Array.isArray(r?.gammes) || JSON.stringify(r.gammes) === JSON.stringify(gammes)) return;
+  gammes = r.gammes;
+  const [choisie, modele] = [c.gamme.value, c.modele.value];
+  c.gamme.replaceChildren(new Option('Choisir une gamme', ''), ...gammes.map((g) => new Option(g.nom)));
+  if (!choisie) return;
+  c.gamme.value = choisie;
+  if (!c.gamme.value) c.gamme.value = '';
+  vehicules();
+  if ([...c.modele.options].some((o) => o.value === modele)) { c.modele.value = modele; libre(); }
+  estimer();
+});
 
 function vehicules() {
   const l = gamme()?.vehicules || [];

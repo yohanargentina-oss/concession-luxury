@@ -12,13 +12,17 @@ export const prixDestockage = (n) => (n > 0 ? `$${milliers(n, '.')}` : '');
 
 const externe = (lien) => /^https?:\/\//i.test(lien);
 
+// Ce que la page de réglages enregistre se lit ici : le site n'a pas besoin d'être reconstruit pour le montrer.
+export const DEPOT = 'https://raw.githubusercontent.com/yohanargentina-oss/concession-luxury/main';
+
 // Un lien du site ou en https, rien d'autre : le contenu vient d'un formulaire.
 export function adresse(lien, base) {
   const l = String(lien ?? '').trim();
   if (!l) return '';
   if (/^https:\/\//i.test(l)) return l;
   if (/^[a-z][a-z0-9+.-]*:|^\/\//i.test(l)) return '';
-  return `${base}/${l.replace(/^\/+/, '')}`;
+  const chemin = l.replace(/^\/+/, '');
+  return `${chemin.startsWith('images/reglages/') ? DEPOT : base}/${chemin}`;
 }
 
 // « xxx-1280.webp » existe aussi en 480 px ; une image envoyée par les réglages n'a qu'une taille.

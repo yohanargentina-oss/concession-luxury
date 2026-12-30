@@ -53,6 +53,10 @@ try {
   p.on('pageerror', (x) => soucis.push(`erreur ${x.message}`));
   p.on('response', (r) => { if (r.status() >= 400 && !r.url().includes('/api/')) soucis.push(`${r.status()} ${r.url()}`); });
   await ctx.route(/youtube|googlevideo|doubleclick|ytimg/, (x) => x.abort());
+  await ctx.route('https://raw.githubusercontent.com/**', (x) => {
+    const f = join(copie, new URL(x.request().url()).pathname.split('/').slice(4).join('/'));
+    return existsSync(f) ? x.fulfill({ path: f, headers: { 'access-control-allow-origin': '*' } }) : x.fulfill({ status: 404, body: '' });
+  });
   mkdirSync(CAPTURES, { recursive: true });
 
   // 1. Chaque page, au téléphone et sur ordinateur : débordement, contraste des tailles, images, liens.
@@ -181,6 +185,16 @@ try {
   await p.click('[data-onglet=precommande]'); await p.waitForSelector('[data-cle=codes]');
   dire((await p.textContent('.panneau')).includes('LA-VIP-'), 'réglages, précommande visible');
   await p.screenshot({ path: join(CAPTURES, 'reglages-precommande.png') });
+  // Le visiteur voit les réglages sans que le site soit reconstruit.
+  const v = await ctx.newPage();
+  await v.goto(`${URL_SITE}/`); await v.waitForSelector('main > .bloc', { timeout: 8000 }).catch(() => {});
+  dire((await v.textContent('main')).includes('350.000$') && await v.locator('.bloc img').evaluate((i) => i.decode().then(() => i.naturalWidth > 0, () => false)), 'accueil, promo, bloc et photo affichés sans reconstruire');
+  await v.goto(`${URL_SITE}/destockage/`); await v.waitForFunction(() => document.querySelector('.soldes strong')?.textContent.includes('44.000'), null, { timeout: 8000 }).catch(() => {});
+  dire((await v.textContent('.soldes li')).includes('$44.000') && await v.locator('.soldes li').count() === 15, 'déstockage, nouveau prix affiché sans reconstruire');
+  await v.goto(`${URL_SITE}/locations/`); await v.waitForTimeout(500);
+  await v.selectOption('[name=gamme]', 'Économique'); await v.selectOption('[name=type]', 'Courte durée'); await v.fill('[name=duree]', '1');
+  dire((await v.textContent('.lar-estimate-value')).replace(/\D/g, '') === '4100', 'location, nouveau tarif affiché sans reconstruire', await v.textContent('.lar-estimate-value'));
+  await v.close();
   await p.click('[data-onglet=calendrier]');
   await p.waitForSelector('[data-cle=clients]');
   await p.fill('[data-cle="jourTest"]', '14'); await p.click('.enregistrer button');

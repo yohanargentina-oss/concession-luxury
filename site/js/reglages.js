@@ -190,7 +190,7 @@ async function ongletAccueil(panneau) {
       const sansPrix = etat.promo.vehicules.find((v) => !v.nom.trim() || (!v.prix && !v.vendu));
       if (sansPrix) throw new Error(`Il manque le nom ou le prix ${sansPrix.nom ? `de « ${sansPrix.nom} »` : 'd’un véhicule en promo'}. Complétez-le ou retirez-le, puis enregistrez.`);
       await api('PUT', 'accueil', { promo: etat.promo, blocs: etat.blocs });
-      return 'C’est enregistré. L’accueil change dans deux minutes environ.';
+      return 'C’est enregistré. L’accueil change dans cinq minutes environ.';
     },
   });
 }
@@ -210,7 +210,7 @@ async function ongletDestockage(panneau) {
   function dessiner() {
     const l = etat.destockage;
     panneau.innerHTML = `<div class="formulaire large"><section><h2>Les véhicules en déstockage</h2>
-      <p>Ajoutez ici les véhicules à écouler, puis appuyez sur Enregistrer. Ils changent sur le site deux minutes après.</p>
+      <p>Ajoutez ici les véhicules à écouler, puis appuyez sur Enregistrer. Ils changent sur le site cinq minutes après.</p>
       ${l.map((v, i) => `<fieldset><legend>${e(v.nom || 'Nouveau véhicule')}</legend>${photo(`destockage.${i}.image`, v.image)}
         <label class="champ"><span>Prendre un véhicule de la boutique</span><select data-prendre="${i}"><option value="">Choisir…</option>${catalogue.map((x) => `<option value="${e(x.id)}">${e(x.nom)}</option>`).join('')}</select><small>Son nom, sa photo et son prix se remplissent tout seuls.</small></label>
         ${champ('Nom', `destockage.${i}.nom`, v.nom, { plus: 'maxlength="80"' })}
@@ -236,7 +236,7 @@ async function ongletDestockage(panneau) {
       // La promo et les blocs sont relus au dernier moment, pour ne pas écraser un changement fait ailleurs.
       const { accueil: frais } = await api('GET', 'accueil');
       await api('PUT', 'accueil', { promo: frais.promo, blocs: frais.blocs, destockage: etat.destockage });
-      return 'C’est enregistré. Le déstockage change sur le site dans deux minutes environ.';
+      return 'C’est enregistré. Le déstockage change sur le site dans cinq minutes environ.';
     },
   });
 }
@@ -273,7 +273,7 @@ async function ongletLocations(panneau) {
       }));
       if (gammes.some((g) => !g.nom.trim())) throw new Error('Une gamme n’a pas de nom. Donnez-lui un nom ou retirez-la, puis enregistrez.');
       await api('PUT', 'locations', { gammes, webhook: etat.webhook, mentions: etat.mentions });
-      return 'C’est enregistré. Le formulaire de location change sur le site dans deux minutes environ.';
+      return 'C’est enregistré. Le formulaire de location change sur le site dans cinq minutes environ.';
     },
   });
 }

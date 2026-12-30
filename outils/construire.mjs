@@ -1,4 +1,4 @@
-// Construit le site : contenu/*.json + images/ + site/ -> dist/
+// Construit le site : contenu/*.json + images/ + site/ -> dist/ (mise en ligne : outils/mettre-en-ligne.mjs)
 // node outils/construire.mjs                      (adresse github.io, réglée dans contenu/site.json)
 // BASE= SITE=https://auto.exemple.fr node outils/construire.mjs   (adresse à la racine)
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -155,6 +155,7 @@ ${liseuse}`,
 
 /* Déstockage, programme VIP, peintures, événements, plan */
 page('destockage/', {
+  script: 'js/destockage.js',
   titre: 'Déstockage – Luxury Auto', description: 'Les véhicules en déstockage chez Luxury Auto, avec l’ancien prix et le nouveau.',
   corps: `<div class="soldes"><h1 class="or">Déstockage – Retrouvez ici nos vehicules en destockage. Tout doit disparaitre.</h1><ul>${destockage(accueil.destockage, BASE)}</ul></div>`,
 });

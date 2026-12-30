@@ -1,9 +1,21 @@
+import { blocs, promo } from '../gabarits/accueil.mjs';
+import { elements, frais, pareils } from './frais.js';
+
 // Une promo dont la date est passée disparaît d'elle-même, même si personne n'a touché au site.
-const promo = document.querySelector('.promo[data-fin]');
-if (promo) {
-  const aujourdhui = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
-  if (aujourdhui > promo.dataset.fin) promo.remove();
-}
+const aujourdhui = new Intl.DateTimeFormat('sv-SE', { timeZone: 'Europe/Paris' }).format(new Date());
+const enCours = (s) => !(s.dataset.fin && aujourdhui > s.dataset.fin);
+for (const s of document.querySelectorAll('.promo')) if (!enCours(s)) s.remove();
+
+const { base } = window.LUXURY;
+frais('accueil.json').then((c) => {
+  if (!c) return;
+  const avant = [...document.querySelectorAll('main > .promo, main > .bloc')];
+  const apres = elements(promo(c.promo, base) + blocs(c.blocs, base)).filter(enCours);
+  if (pareils(avant, apres)) return;
+  document.querySelector('.expertise').before(...apres);
+  for (const s of avant) s.remove();
+});
+
 // La vidéo de fond d'origine, muette et en boucle. L'image fixe reste derrière tant qu'elle ne joue pas.
 const entete = document.querySelector('.entete');
 if (!matchMedia('(prefers-reduced-motion: reduce)').matches && !navigator.connection?.saveData) {
