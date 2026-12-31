@@ -1,3 +1,4 @@
 User-agent: *
+Disallow: /wp-admin/
 Disallow: /reglages/
 Sitemap: https://auto.concessionairediamond.fr/sitemap.xml
