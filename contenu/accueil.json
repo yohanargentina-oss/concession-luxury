@@ -2,14 +2,14 @@
   "promo": {
     "actif": true,
     "titre": "PROMO Du moment",
-    "jusquau": "",
+    "jusquau": "2027-01-03",
     "vehicules": [
       {
-        "nom": "ZENTORNO",
-        "image": "images/pages/accueil/zentorno-1280.webp",
-        "prix": 2610000,
-        "ancienPrix": 2900000,
-        "lien": ""
+        "nom": "Vacca",
+        "image": "images/reglages/20261231-0148-watermarked-img-6172744415471302940-379dd21a58.webp",
+        "prix": 1800000,
+        "ancienPrix": 2000000,
+        "lien": "produit/vacca/"
       }
     ]
   },
