@@ -103,7 +103,7 @@ try {
 
   // 1. Chaque page, au téléphone et sur ordinateur : débordement, contraste des tailles, images, liens.
   const plan = [...readFileSync(join(TMP, 'dist/sitemap.xml'), 'utf8').matchAll(/<loc>(.*?)<\/loc>/g)].map((m) => m[1].replace(/^.*?\/concession-luxury\//, ''));
-  const pages = [...plan.filter((c) => !c.startsWith('produit/')), 'produit/coquette-d1-new/', 'reglages/', 'n-existe-pas/'];
+  const pages = [...plan.filter((c) => !c.startsWith('produit/')), 'produit/coquette-d1-new/', 'wp-admin/', 'n-existe-pas/'];
   const liens = new Set();
   for (const [l, h] of process.env.RAPIDE ? [] : [[390, 844], [1366, 768]]) {
     await p.setViewportSize({ width: l, height: h });
@@ -131,7 +131,7 @@ try {
       m.liens.forEach((x) => liens.add(x.split('#')[0]));
       if (m.redessinees) console.log(`      ${l}px /${c} : ${m.redessinees} images redessinées par les réglages`);
       if (m.deborde > 0 || m.mortes.length || m.petits.length || m.h1 !== 1) dire(false, `${l}px /${c}`, JSON.stringify({ ...m, liens: undefined }).slice(0, 300));
-      if (c !== 'reglages/') await p.screenshot({ path: join(CAPTURES, `${c.replaceAll('/', '-') || 'accueil-'}${l}.png`), fullPage: true });
+      if (c !== 'wp-admin/') await p.screenshot({ path: join(CAPTURES, `${c.replaceAll('/', '-') || 'accueil-'}${l}.png`), fullPage: true });
     }
   }
   dire(!soucis.filter((s) => !s.includes('n-existe-pas')).length, `${pages.length} pages ouvertes à 2 tailles`, soucis.filter((s) => !s.includes('n-existe-pas')).slice(0, 5).join(' | '));
@@ -190,7 +190,9 @@ try {
   dire(/LA-VIP-\d{4}-\d{4}/.test(await p.textContent('#bvpThankYou')) && JSON.parse(readFileSync(join(donnees, 'precommande/demandes.json'), 'utf8')).length === 1, 'précommande envoyée et enregistrée');
 
   // 4. Les réglages : l'accueil
-  await p.goto(`${URL_SITE}/reglages/`);
+  await p.goto(`${URL_SITE}/reglages/`); await p.waitForURL(/\/wp-admin\/$/);
+  dire(true, 'réglages, l’ancienne adresse mène à /wp-admin/');
+  await p.goto(`${URL_SITE}/wp-admin/`);
   await p.fill('[name=mdp]', 'pas-le-bon'); await p.click('.connexion button[type=submit]');
   await p.waitForFunction(() => document.querySelector('.connexion .message').textContent);
   dire(/faux/.test(await p.textContent('.connexion .message')), 'réglages, mauvais mot de passe refusé');
@@ -314,7 +316,7 @@ try {
   const entrer = async (nom, provisoire, neuf, l = 390) => {
     const c = await nav.newContext({ viewport: { width: l, height: 844 } }); const q = await c.newPage();
     q.on('pageerror', (x) => soucis.push(`erreur ${nom} : ${x.message}`));
-    await q.goto(`${URL_SITE}/reglages/`); await q.fill('[name=nom]', nom); await q.fill('[name=mdp]', provisoire); await q.click('.connexion button[type=submit]');
+    await q.goto(`${URL_SITE}/wp-admin/`); await q.fill('[name=nom]', nom); await q.fill('[name=mdp]', provisoire); await q.click('.connexion button[type=submit]');
     await q.waitForSelector('[name=encore]'); await q.fill('[name=ancien]', provisoire).catch(() => {}); await q.fill('[name=nouveau]', neuf); await q.fill('[name=encore]', neuf);
     await q.click('form button[type=submit]'); await q.waitForSelector('.reg-menu', { state: 'attached' }); await q.waitForTimeout(500);
     return q;
@@ -371,7 +373,7 @@ try {
   await intrus.fill('#calendrier input', 'AUTRE-11'); await intrus.click('#calendrier [type=submit]');
   await intrus.waitForFunction(() => /pas le bon mot/.test(document.querySelector('#calendrier .message').textContent));
   dire(true, 'calendrier, mauvais mot secret refusé');
-  await p.setViewportSize({ width: 1366, height: 768 }); await p.goto(`${URL_SITE}/reglages/`); await p.waitForSelector('.reg-menu'); await chaquePage();
+  await p.setViewportSize({ width: 1366, height: 768 }); await p.goto(`${URL_SITE}/wp-admin/`); await p.waitForSelector('.reg-menu'); await chaquePage();
   dire(!soucis.filter((s) => s.startsWith('erreur')).length, 'aucune erreur dans le navigateur', soucis.filter((s) => s.startsWith('erreur')).join(' | '));
 } catch (x) { dire(false, 'arrêt en route', x.message.split('\n').slice(0, 3).join(' ')); } finally {
   await nav.close(); web.close(); srv.kill();
